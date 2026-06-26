@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AcaProgress X — Cyber-Plugin Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Azeret+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style>
+:root{
+  --bg:#0b0f19;--ink:#e7ecf6;--muted:#8b95ad;--faint:#5b667d;
+  --mint:#10b981;--mint2:#34d399;--mint-glow:rgba(16,185,129,.55);
+  --cyan:#22d3ee;--cyan-glow:rgba(34,211,238,.5);--purple:#a78bfa;
+  --yellow:#f5b73c;--danger:#ef6a5e;
+  --glass:rgba(18,24,41,.55);--glass-2:rgba(22,29,48,.6);
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.13);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;min-height:100%;}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+::selection{background:var(--mint-glow);}
+.mono{font-family:"Azeret Mono",monospace;}
+.orb{font-family:"Orbitron",sans-serif;letter-spacing:.06em;}
+
+/* ====== animated background ====== */
+.bg-layer{position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(1200px 700px at 8% -8%, #16223b 0%, transparent 55%),
+  radial-gradient(1100px 600px at 100% 0%, #0e2a23 0%, transparent 52%),
+  var(--bg);}
+.bg-grid{position:fixed;inset:-2px;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(52,211,153,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(52,211,153,.05) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(1200px 800px at 50% 30%,#000 0%,transparent 80%);animation:gridmove 24s linear infinite;}
+@keyframes gridmove{from{background-position:0 0,0 0;}to{background-position:46px 46px,46px 46px;}}
+.bg-blob{position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.4;pointer-events:none;}
+.b1{width:420px;height:420px;background:radial-gradient(circle,#10b981,transparent 70%);top:-120px;left:-80px;animation:float1 18s ease-in-out infinite;}
+.b2{width:360px;height:360px;background:radial-gradient(circle,#22d3ee,transparent 70%);bottom:-120px;right:-60px;animation:float2 22s ease-in-out infinite;}
+@keyframes float1{0%,100%{transform:translate(0,0);}50%{transform:translate(70px,50px);}}
+@keyframes float2{0%,100%{transform:translate(0,0);}50%{transform:translate(-60px,-40px);}}
+
+/* ====== layout ====== */
+.app{display:grid;grid-template-columns:308px 1fr;min-height:100vh;}
+@media (max-width:900px){.app{grid-template-columns:1fr;}}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 40px rgba(0,0,0,.45);}
+
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:13px;background:linear-gradient(180deg,rgba(15,20,34,.72),rgba(11,15,25,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-right:1px solid var(--line);}
+@media (max-width:900px){.sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);}}
+.sidebar::-webkit-scrollbar{width:8px;}.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px;}
+
+.brand{display:flex;align-items:center;gap:11px;padding:4px 2px;}
+.brand .mark{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;color:#04231a;font-size:18px;
+  background:linear-gradient(145deg,var(--mint2),var(--mint));box-shadow:0 0 18px var(--mint-glow),inset 0 1px 0 rgba(255,255,255,.4);}
+.brand h1{font-family:"Orbitron";font-weight:800;font-size:16px;margin:0;letter-spacing:.08em;background:linear-gradient(90deg,#fff,#7af0c5);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.brand p{margin:0;font-size:9.5px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;}
+
+.card{border-radius:var(--radius);padding:13px;}
+.card h3{margin:0 0 9px;font-family:"Orbitron";font-size:10px;color:var(--mint2);letter-spacing:.14em;text-transform:uppercase;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:7px;cursor:pointer;}
+.card h3 .chev{transition:transform .35s cubic-bezier(.4,0,.2,1);color:var(--muted);}
+.acc{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1);}
+.acc>div{overflow:hidden;}
+.collapsed .acc{grid-template-rows:0fr;}
+.collapsed h3 .chev{transform:rotate(-90deg);}
+
+label.fl{font-size:10px;color:var(--muted);font-weight:700;display:block;margin:9px 0 4px;letter-spacing:.04em;}
+input.in,textarea.in,select.in{font-family:inherit;color:var(--ink);background:rgba(8,12,20,.7);border:1px solid var(--line2);border-radius:9px;padding:8px 10px;font-size:13px;width:100%;transition:border-color .25s,box-shadow .25s,background .25s;}
+input.in:focus,textarea.in:focus,select.in:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-glow),0 0 14px var(--mint-glow);background:rgba(8,12,20,.85);}
+.hint{font-size:10px;color:var(--faint);line-height:1.55;margin-top:7px;}
+.hint a{color:var(--mint2);}
+.warn{font-size:10px;color:#e7b07a;background:rgba(245,183,60,.08);border:1px solid rgba(245,183,60,.25);border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.5;}
+
+.btn{font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:rgba(28,37,64,.6);color:var(--ink);padding:9px 12px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s cubic-bezier(.34,1.56,.64,1),border-color .25s,box-shadow .25s,background .25s;}
+.btn:hover{border-color:var(--mint);box-shadow:0 0 14px var(--mint-glow);}
+.btn:active{transform:translateY(1px) scale(.97);}
+.btn.primary{background:linear-gradient(180deg,var(--mint2),var(--mint));color:#04231a;border-color:transparent;box-shadow:0 0 16px var(--mint-glow);}
+.btn.primary:hover{box-shadow:0 0 24px var(--mint-glow);}
+.row2{display:flex;gap:8px;}.row2 .btn{flex:1;}
+
+/* LIVE SYNC */
+.live{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:9px;font-family:"Orbitron";font-size:9.5px;letter-spacing:.16em;color:var(--faint);}
+.live .dot{width:9px;height:9px;border-radius:50%;background:#3a4663;transition:background .3s;}
+.live.on{color:var(--mint2);}
+.live.on .dot{background:var(--mint2);box-shadow:0 0 10px var(--mint-glow);animation:liveBlink 2.2s ease-in-out infinite;}
+@keyframes liveBlink{0%,100%{opacity:.35;box-shadow:0 0 4px var(--mint-glow);}50%{opacity:1;box-shadow:0 0 14px var(--mint-glow);}}
+
+/* song list */
+.songlist{display:flex;flex-direction:column;gap:7px;margin-bottom:8px;}
+.song-item{display:flex;align-items:center;gap:8px;background:rgba(8,12,20,.55);border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;transition:all .25s;}
+.song-item:hover{border-color:var(--line2);transform:translateX(2px);}
+.song-item.active{border-color:var(--mint);box-shadow:0 0 14px var(--mint-glow),inset 0 0 0 1px var(--mint);background:rgba(16,185,129,.08);}
+.song-item .t{flex:1;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.song-item .p{font-family:"Azeret Mono";font-size:11px;color:var(--mint2);}
+.song-item .x{border:none;background:none;color:var(--faint);cursor:pointer;font-size:11px;padding:2px 4px;border-radius:5px;}
+.song-item .x:hover{color:var(--danger);}
+.add-song{border:1px dashed var(--line2);background:transparent;color:var(--muted);cursor:pointer;border-radius:10px;padding:9px;font-family:inherit;font-weight:700;font-size:12px;transition:all .25s;}
+.add-song:hover{border-color:var(--mint);color:var(--mint2);box-shadow:0 0 12px var(--mint-glow);}
+
+/* ====== main ====== */
+.main{padding:20px 24px 80px;min-width:0;}
+.hud{border-radius:18px;padding:16px 18px;margin-bottom:18px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+.hud .title-in{flex:1;min-width:200px;background:transparent;border:none;color:#fff;font-family:"Orbitron";font-weight:800;font-size:24px;letter-spacing:.02em;padding:2px 0;}
+.hud .title-in:focus{outline:none;}
+.hud .title-in::placeholder{color:#3a4663;}
+
+.hud-mod{display:flex;flex-direction:column;gap:5px;align-items:center;padding:0 4px;}
+.hud-mod .lab{font-family:"Orbitron";font-size:8.5px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;}
+.bpm-box{display:flex;align-items:center;gap:8px;}
+.bpm-in{width:74px;background:rgba(8,12,20,.7);border:1px solid var(--line2);border-radius:9px;color:var(--mint2);font-family:"Azeret Mono";font-weight:700;font-size:18px;text-align:center;padding:6px;}
+.bpm-in:focus{outline:none;border-color:var(--mint);box-shadow:0 0 12px var(--mint-glow);}
+.tap{width:46px;height:38px;border-radius:9px;border:1px solid var(--cyan);background:rgba(34,211,238,.08);color:var(--cyan);font-family:"Orbitron";font-weight:800;font-size:10px;cursor:pointer;transition:all .1s;}
+.tap:active{transform:scale(.92);background:var(--cyan);color:#04222a;box-shadow:0 0 18px var(--cyan-glow);}
+.tap.flash{background:var(--cyan);color:#04222a;}
+
+/* transposer knobs */
+.transposer{display:flex;align-items:center;gap:10px;}
+.knob{width:44px;height:44px;border-radius:50%;cursor:pointer;position:relative;border:1px solid var(--line2);
+  background:radial-gradient(circle at 50% 35%,#2a3550,#0c1322 72%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 -2px 4px rgba(255,255,255,.05),0 2px 6px rgba(0,0,0,.4);
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;display:grid;place-items:center;color:var(--mint2);font-size:14px;}
+.knob:hover{box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 16px var(--mint-glow);}
+.knob:active{transform:scale(.9) rotate(-12deg);}
+.knob.spin{animation:knobSpin .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes knobSpin{0%{transform:rotate(0);}100%{transform:rotate(20deg);}}
+.key-read{font-family:"Orbitron";font-weight:800;font-size:26px;color:#fff;min-width:64px;text-align:center;text-shadow:0 0 14px var(--mint-glow);}
+.key-read small{font-size:12px;color:var(--mint2);}
+
+/* progress */
+.prog-bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:0 2px 16px;font-size:11px;color:var(--muted);}
+.prog-bar .pi{display:flex;align-items:center;gap:8px;}
+.prog-bar .bar{width:120px;height:7px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5);}
+.prog-bar .bar span{display:block;height:100%;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.bar.done span{background:linear-gradient(90deg,var(--mint),var(--mint2));box-shadow:0 0 10px var(--mint-glow);}
+.bar.au span{background:linear-gradient(90deg,#0891b2,var(--cyan));}
+.bar.sc span{background:linear-gradient(90deg,var(--mint),#7af0c5);}
+.prog-bar b{font-family:"Azeret Mono";font-size:13px;}
+.prog-bar b.done{color:var(--mint2);}.prog-bar b.au{color:var(--cyan);}.prog-bar b.sc{color:var(--mint2);}
+
+/* parts bar */
+.parts-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 14px;}
+.parts-bar .pl{font-family:"Orbitron";font-size:9px;color:var(--muted);letter-spacing:.12em;margin-right:4px;}
+.pchip{display:inline-flex;align-items:center;gap:3px;background:rgba(8,12,20,.6);border:1px solid var(--line2);border-radius:8px;padding:3px 5px 3px 9px;}
+.pchip input{background:transparent;border:none;color:var(--ink);font-family:"Azeret Mono";font-weight:700;font-size:11.5px;width:46px;}
+.pchip input:focus{outline:none;}
+.pchip .x{border:none;background:none;color:var(--faint);cursor:pointer;font-size:10px;}
+.pchip .x:hover{color:var(--danger);}
+.add-part{border:1px dashed var(--line2);background:transparent;color:var(--muted);cursor:pointer;border-radius:8px;padding:4px 9px;font-weight:700;font-size:11px;font-family:inherit;}
+.add-part:hover{border-color:var(--mint);color:var(--mint2);}
+
+/* section card */
+.sec{border-radius:16px;margin-bottom:14px;overflow:hidden;transition:box-shadow .3s;}
+.sec.open{box-shadow:inset 0 0 0 1px var(--line2),0 0 22px rgba(16,185,129,.12),0 12px 40px rgba(0,0,0,.45);}
+.sec-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+.sec-head .grip{display:flex;flex-direction:column;gap:2px;}
+.ord-btn{width:22px;height:16px;border:1px solid var(--line2);background:rgba(28,37,64,.5);color:var(--muted);border-radius:5px;cursor:pointer;font-size:8px;display:grid;place-items:center;transition:all .2s;}
+.ord-btn:hover:not(:disabled){border-color:var(--mint);color:var(--mint2);box-shadow:0 0 8px var(--mint-glow);}
+.ord-btn:disabled{opacity:.3;cursor:default;}
+.sec-idx{font-family:"Orbitron";font-size:11px;color:var(--mint2);width:22px;text-align:center;text-shadow:0 0 8px var(--mint-glow);}
+.sec-name{flex:1;background:transparent;border:none;border-bottom:1px solid transparent;color:#fff;font-family:"Orbitron";font-weight:600;font-size:16px;letter-spacing:.02em;padding:4px 2px;transition:border-color .2s;}
+.sec-name:focus{outline:none;border-bottom-color:var(--mint);}
+.sec-mini{font-family:"Azeret Mono";font-size:11px;color:var(--mint2);}
+.sec-tools{display:flex;gap:5px;}
+.stool{width:30px;height:30px;border:1px solid var(--line2);background:rgba(28,37,64,.5);color:var(--muted);border-radius:8px;cursor:pointer;font-size:11px;display:grid;place-items:center;transition:all .2s;}
+.stool:hover{border-color:var(--mint);color:var(--mint2);box-shadow:0 0 10px var(--mint-glow);}
+.stool.del:hover{border-color:var(--danger);color:var(--danger);box-shadow:0 0 10px rgba(239,106,94,.4);}
+.sec-chev{color:var(--muted);transition:transform .35s cubic-bezier(.4,0,.2,1);}
+.sec.open .sec-chev{transform:rotate(180deg);}
+
+.sec-body-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.4,0,.2,1);}
+.sec.open .sec-body-wrap{grid-template-rows:1fr;}
+.sec-body-inner{overflow:hidden;}
+.sec-body{padding:4px 14px 16px;display:grid;grid-template-columns:1fr 300px;gap:18px;}
+@media (max-width:780px){.sec-body{grid-template-columns:1fr;}}
+
+/* phrases (lyric + chord under) */
+.phrases{display:flex;flex-direction:column;gap:9px;}
+.phlabel{font-family:"Orbitron";font-size:8.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;}
+.phrase{background:rgba(8,12,20,.5);border:1px solid var(--line);border-radius:10px;padding:8px 10px;transition:border-color .2s,box-shadow .2s;}
+.phrase:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-glow);}
+.phrase .lyric{width:100%;background:transparent;border:none;color:var(--ink);font-family:"Noto Sans JP";font-size:14px;padding:2px 0;}
+.phrase .lyric:focus{outline:none;}
+.phrase .chordline{display:flex;align-items:center;gap:7px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);}
+.phrase .cl-ic{font-family:"Azeret Mono";font-size:11px;color:var(--cyan);}
+.phrase .chord{flex:1;background:transparent;border:none;color:var(--mint2);font-family:"Azeret Mono";font-weight:700;font-size:13px;letter-spacing:.5px;padding:1px 0;}
+.phrase .chord:focus{outline:none;}
+.phrase .chord::placeholder{color:#39445f;}
+.phrase .ph-x{border:none;background:none;color:var(--faint);cursor:pointer;font-size:10px;}
+.phrase .ph-x:hover{color:var(--danger);}
+.ph-add{border:1px dashed var(--line2);background:transparent;color:var(--muted);cursor:pointer;border-radius:9px;padding:7px 11px;font-weight:700;font-size:12px;font-family:inherit;align-self:flex-start;transition:all .2s;}
+.ph-add:hover{border-color:var(--mint);color:var(--mint2);}
+
+.memo{width:100%;min-height:42px;resize:none;overflow:hidden;background:rgba(8,12,20,.5);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-family:inherit;font-size:12.5px;line-height:1.6;padding:9px 11px;margin-top:10px;}
+.memo:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-glow);}
+.memo::placeholder{color:#39445f;}
+
+/* screenshots */
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.shot{position:relative;width:74px;height:54px;border-radius:8px;overflow:hidden;border:1px solid var(--line2);cursor:pointer;transition:box-shadow .2s,transform .2s;}
+.shot:hover{box-shadow:0 0 14px var(--cyan-glow);transform:scale(1.04);}
+.shot img{width:100%;height:100%;object-fit:cover;}
+.shot .sx{position:absolute;top:2px;right:2px;width:16px;height:16px;border:none;border-radius:5px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:9px;}
+.shot .sx:hover{background:var(--danger);}
+
+/* double-goal tiles */
+.tiles-box .tlab{font-family:"Orbitron";font-size:8.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;}
+.tile{border:1px solid var(--line2);border-radius:12px;padding:9px;background:rgba(8,12,20,.5);display:flex;flex-direction:column;gap:7px;transition:background .35s,border-color .35s,box-shadow .35s;}
+.tile .tn{font-family:"Azeret Mono";font-weight:700;font-size:12px;color:var(--ink);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tile .sw2{display:flex;gap:6px;}
+.gsw{flex:1;border:1px solid var(--line2);background:rgba(28,37,64,.4);color:var(--faint);cursor:pointer;border-radius:8px;padding:6px 2px;font-family:"Orbitron";font-size:8.5px;font-weight:600;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .25s;}
+.gsw i{font-size:11px;}
+.gsw.audio.on{background:rgba(34,211,238,.16);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 12px var(--cyan-glow);}
+.gsw.score.on{background:rgba(16,185,129,.16);border-color:var(--mint);color:var(--mint2);box-shadow:0 0 12px var(--mint-glow);}
+.tile.complete{background:linear-gradient(160deg,rgba(16,185,129,.28),rgba(34,211,238,.14));border-color:var(--mint2);animation:tilePulse 2s ease-in-out infinite;}
+.tile.complete .tn{color:#eafff6;text-shadow:0 0 8px var(--mint-glow);}
+.tile.complete .gsw{background:rgba(4,35,26,.3);}
+@keyframes tilePulse{0%,100%{box-shadow:0 0 8px rgba(16,185,129,.35);}50%{box-shadow:0 0 26px rgba(16,185,129,.75),0 0 40px rgba(34,211,238,.3);}}
+
+.add-section{margin-top:6px;border:1px dashed var(--line2);background:transparent;color:var(--muted);padding:13px 20px;border-radius:12px;cursor:pointer;font-family:"Orbitron";font-weight:600;font-size:12px;letter-spacing:.08em;display:inline-flex;align-items:center;gap:9px;transition:all .25s;}
+.add-section:hover{border-color:var(--mint);color:var(--mint2);box-shadow:0 0 18px var(--mint-glow);}
+
+footer.note{margin-top:22px;color:var(--faint);font-size:10.5px;line-height:1.7;}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:rgba(14,22,38,.92);backdrop-filter:blur(10px);border:1px solid var(--line2);color:var(--ink);padding:11px 18px;border-radius:11px;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.34,1.56,.64,1);z-index:120;display:flex;align-items:center;gap:9px;max-width:90vw;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast i{color:var(--mint2);}.toast.err i{color:var(--danger);}
+
+/* ====== image editor modal ====== */
+.modal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,8,14,.72);backdrop-filter:blur(6px);}
+.modal.show{display:flex;}
+.editor{width:min(860px,96vw);max-height:92vh;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.editor h2{margin:0;font-family:"Orbitron";font-size:14px;letter-spacing:.1em;color:var(--mint2);display:flex;align-items:center;gap:9px;}
+.ed-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.etb{border:1px solid var(--line2);background:rgba(28,37,64,.5);color:var(--ink);cursor:pointer;border-radius:9px;padding:8px 11px;font-family:inherit;font-weight:700;font-size:12px;display:inline-flex;gap:6px;align-items:center;transition:all .2s;}
+.etb:hover{border-color:var(--mint);color:var(--mint2);}
+.etb.active{background:rgba(16,185,129,.18);border-color:var(--mint);color:var(--mint2);box-shadow:0 0 12px var(--mint-glow);}
+.swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .2s;}
+.swatch:hover{transform:scale(1.12);}
+.swatch.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.4);}
+.canvas-wrap{flex:1;overflow:auto;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);display:grid;place-items:center;min-height:200px;padding:10px;}
+#edCanvas{max-width:100%;cursor:crosshair;border-radius:6px;touch-action:none;}
+.ed-empty{color:var(--muted);font-size:13px;text-align:center;padding:40px;line-height:1.8;}
+.ed-empty kbd{font-family:"Azeret Mono";background:rgba(255,255,255,.08);border:1px solid var(--line2);border-radius:5px;padding:2px 7px;color:var(--mint2);}
+.ed-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+
+/* ====== OCR import modal ====== */
+.ocr-stage2{display:none;}
+.ocr-title-in{width:100%;background:rgba(8,12,20,.7);border:1px solid var(--line2);border-radius:9px;color:#fff;font-family:"Orbitron";font-weight:600;font-size:16px;padding:9px 11px;margin-bottom:10px;}
+.ocr-title-in:focus{outline:none;border-color:var(--mint);box-shadow:0 0 12px var(--mint-glow);}
+.ocr-hintbar{font-size:11px;color:var(--faint);margin:4px 0 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.ocr-hintbar kbd{font-family:"Azeret Mono";background:rgba(255,255,255,.08);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;color:var(--cyan);}
+.ocr-progress{font-family:"Azeret Mono";font-size:12px;color:var(--cyan);text-align:center;padding:14px;}
+.ocr-rows{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;padding-right:4px;}
+.ocr-row{display:flex;gap:7px;align-items:center;background:rgba(8,12,20,.5);border:1px solid var(--line);border-radius:9px;padding:6px 8px;}
+.ocr-row .oc{width:120px;flex:none;background:transparent;border:none;border-right:1px dashed var(--line2);color:var(--mint2);font-family:"Azeret Mono";font-weight:700;font-size:12.5px;padding:3px 6px 3px 0;}
+.ocr-row .ol{flex:1;background:transparent;border:none;color:var(--ink);font-family:"Noto Sans JP";font-size:13.5px;padding:3px 4px;}
+.ocr-row .oc:focus,.ocr-row .ol:focus{outline:none;}
+.ocr-row .ox{border:none;background:none;color:var(--faint);cursor:pointer;font-size:11px;}
+.ocr-row .ox:hover{color:var(--danger);}
+.ocr-brk{display:flex;gap:7px;align-items:center;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);border-radius:9px;padding:6px 8px;}
+.ocr-brk .bi{color:var(--cyan);font-size:10px;font-family:"Orbitron";letter-spacing:.1em;}
+.ocr-brk input{flex:1;background:transparent;border:none;color:var(--cyan);font-family:"Orbitron";font-weight:600;font-size:13px;padding:3px 4px;}
+.ocr-brk input:focus{outline:none;}
+.ocr-brk .ox{border:none;background:none;color:var(--faint);cursor:pointer;font-size:11px;}
+.ocr-addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.ocr-addrow button{border:1px dashed var(--line2);background:transparent;color:var(--muted);cursor:pointer;border-radius:8px;padding:6px 11px;font-family:inherit;font-weight:700;font-size:11.5px;}
+.ocr-addrow button:hover{border-color:var(--mint);color:var(--mint2);}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-blob b1"></div><div class="bg-blob b2"></div>
+
+<div class="app">
+  <!-- ===== sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><i class="fa-solid fa-wave-square"></i></div>
+      <div><h1>ACAPROGRESS&nbsp;X</h1><p>Cyber-Plugin Edition</p></div>
+    </div>
+
+    <div class="card glass" id="cloudBox">
+      <h3 id="cloudToggle"><span><i class="fa-solid fa-satellite-dish"></i> Gist Cloud Sync</span><i class="fa-solid fa-chevron-down chev"></i></h3>
+      <div class="acc"><div>
+        <label class="fl">Personal Access Token</label>
+        <input id="ghToken" class="in mono" type="password" placeholder="ghp_… / github_pat_…" autocomplete="off" />
+        <label class="fl">Gist ID</label>
+        <input id="ghGist" class="in mono" type="text" placeholder="（空ならSaveで自動作成）" autocomplete="off" />
+        <div class="hint">権限 <b>gist</b> のみのトークンを <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">こちら</a> で発行。Gistは <a href="https://gist.github.com" target="_blank" rel="noopener">gist.github.com</a> で作成（URL末尾がID）。</div>
+        <div class="warn"><i class="fa-solid fa-shield-halved"></i> トークンはこのブラウザのlocalStorageに保存。パスワード同様に扱い、private Gistで運用、共有PCでは使わず、不要時は即失効を。</div>
+      </div></div>
+    </div>
+
+    <div class="card glass">
+      <div class="row2">
+        <button class="btn" id="fetchBtn"><i class="fa-solid fa-cloud-arrow-down"></i> Fetch</button>
+        <button class="btn primary" id="saveBtn"><i class="fa-solid fa-cloud-arrow-up"></i> Save</button>
+      </div>
+      <div class="live" id="live"><span class="dot"></span><span id="liveText">LOCAL MODE</span></div>
+    </div>
+
+    <div class="card glass" style="flex:1;">
+      <h3 style="cursor:default;"><span><i class="fa-solid fa-compact-disc"></i> Projects</span></h3>
+      <div class="songlist" id="songlist"></div>
+      <button class="add-song" id="addSong" style="width:100%;"><i class="fa-solid fa-plus"></i> 新規楽曲を追加</button>
+      <button class="add-song" id="ocrSong" style="width:100%;margin-top:6px;border-color:rgba(34,211,238,.4);color:var(--cyan);"><i class="fa-solid fa-closed-captioning"></i> 歌詞スクショから新規作成</button>
+    </div>
+
+    <div class="row2">
+      <button class="btn" id="exportBtn" style="flex:1;"><i class="fa-solid fa-file-export"></i> JSON</button>
+      <button class="btn" id="importBtn" style="flex:1;"><i class="fa-solid fa-file-import"></i> 読込</button>
+      <input type="file" id="fileInput" accept="application/json,.json" hidden />
+    </div>
+  </aside>
+
+  <!-- ===== main ===== -->
+  <main class="main" id="main"></main>
+</div>
+
+<!-- image editor -->
+<div class="modal" id="modal">
+  <div class="editor glass">
+    <h2><i class="fa-solid fa-pen-ruler"></i> SCREENSHOT MARKUP</h2>
+    <div class="ed-tools">
+      <button class="etb active" id="tPen"><i class="fa-solid fa-pen"></i> ペン</button>
+      <button class="etb" id="tCrop"><i class="fa-solid fa-crop-simple"></i> トリミング</button>
+      <button class="etb" id="tApplyCrop" style="display:none;"><i class="fa-solid fa-check"></i> 切り抜き適用</button>
+      <span style="display:inline-flex;gap:6px;align-items:center;margin-left:4px;">
+        <span class="swatch sel" data-c="#ff3b30" style="background:#ff3b30;"></span>
+        <span class="swatch" data-c="#ffd60a" style="background:#ffd60a;"></span>
+        <span class="swatch" data-c="#34d399" style="background:#34d399;"></span>
+        <span class="swatch" data-c="#22d3ee" style="background:#22d3ee;"></span>
+        <span class="swatch" data-c="#ffffff" style="background:#ffffff;"></span>
+      </span>
+      <button class="etb" id="tUndo"><i class="fa-solid fa-rotate-left"></i> 元に戻す</button>
+      <button class="etb" id="tClear"><i class="fa-solid fa-eraser"></i> クリア</button>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="ed-empty" id="edEmpty"><i class="fa-solid fa-clipboard" style="font-size:28px;color:var(--mint2);"></i><br><br><kbd>Ctrl</kbd> + <kbd>V</kbd> でスクショを貼り付け<br><span style="font-size:11px;color:var(--faint)">（このウィンドウを開いたままペースト）</span></div>
+      <canvas id="edCanvas" style="display:none;"></canvas>
+    </div>
+    <div class="ed-foot">
+      <button class="btn" id="edCancel"><i class="fa-solid fa-xmark"></i> 閉じる</button>
+      <button class="btn primary" id="edSave"><i class="fa-solid fa-floppy-disk"></i> このセクションに保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- OCR import modal -->
+<div class="modal" id="ocrModal">
+  <div class="editor glass">
+    <h2><i class="fa-solid fa-closed-captioning"></i> 歌詞OCR取り込み</h2>
+
+    <div class="ocr-stage1" id="ocrStage1">
+      <div class="ocr-hintbar"><span><kbd>Ctrl</kbd>+<kbd>V</kbd> で歌詞スクショを貼り付け、または</span><button class="etb" id="ocrPick"><i class="fa-solid fa-image"></i> 画像を選択</button><span>必要なら歌詞部分をドラッグで範囲選択</span></div>
+      <div class="canvas-wrap" id="ocrCanvasWrap">
+        <div class="ed-empty" id="ocrEmpty"><i class="fa-solid fa-clipboard" style="font-size:28px;color:var(--cyan);"></i><br><br><kbd>Ctrl</kbd> + <kbd>V</kbd> で歌詞スクショを貼り付け</div>
+        <canvas id="ocrCanvas" style="display:none;"></canvas>
+      </div>
+      <div class="ed-foot">
+        <button class="btn" id="ocrCancel1"><i class="fa-solid fa-xmark"></i> 閉じる</button>
+        <button class="btn primary" id="ocrRun"><i class="fa-solid fa-wand-magic-sparkles"></i> 読み取る</button>
+      </div>
+    </div>
+
+    <div class="ocr-stage2" id="ocrStage2">
+      <input id="ocrSongTitle" class="ocr-title-in" placeholder="曲名（新規作成時）" style="display:none;">
+      <div class="ocr-hintbar"><i class="fa-solid fa-pen-to-square" style="color:var(--mint2)"></i> 取り込み前の手直し：左＝コード、右＝歌詞。誤認識を直し、不要行は × で削除。</div>
+      <div class="ocr-rows" id="ocrRows"></div>
+      <div class="ocr-addrow">
+        <button id="ocrAddPhrase"><i class="fa-solid fa-plus"></i> 行を追加</button>
+        <button id="ocrAddBreak"><i class="fa-solid fa-scissors"></i> セクション区切りを追加</button>
+        <button id="ocrBack"><i class="fa-solid fa-arrow-left"></i> 画像に戻る</button>
+      </div>
+      <div class="ed-foot" style="margin-top:10px;">
+        <button class="btn" id="ocrCancel2"><i class="fa-solid fa-xmark"></i> やめる</button>
+        <button class="btn primary" id="ocrCommit"><i class="fa-solid fa-file-import"></i> 取り込む</button>
+      </div>
+    </div>
+    <div class="ocr-progress" id="ocrProgress" style="display:none;"></div>
+  </div>
+</div>
+<input type="file" id="ocrFileInput" accept="image/*" hidden />
+
+<div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i><span id="toastMsg"></span></div>
+
+<script>
+(function(){
+  "use strict";
+  var DATA_KEY="acaprogress_x_v1", SET_KEY="acaprogress_cloud_settings", OLD_CLOUD="acaprogress_cloud_v1", OLD_V3="acaprogress_v3";
+  var GIST_FILE="acaprogress_data.json";
+
+  /* ---- music theory / transpose ---- */
+  var SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  var FLAT =["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  var KEY_LABEL=["C","D\u266D","D","E\u266D","E","F","G\u266D","G","A\u266D","A","B\u266D","B"];
+  var FLATKEY={0:0,1:1,2:0,3:1,4:0,5:1,6:1,7:0,8:1,9:0,10:1,11:0};
+  var NOTE_INDEX={C:0,"C#":1,Db:1,D:2,"D#":3,Eb:3,E:4,"E#":5,Fb:4,F:5,"F#":6,Gb:6,G:7,"G#":8,Ab:8,A:9,"A#":10,Bb:10,B:11,"B#":0,Cb:11};
+  function tNote(n,s,uf){var m=n.match(/^([A-G])([#b]?)/);if(!m)return n;var i=NOTE_INDEX[m[1]+(m[2]||"")];if(i==null)return n;return (uf?FLAT:SHARP)[((i+s)%12+12)%12];}
+  function tToken(t,s,uf){var m=t.match(/^([A-G][#b]?)(.*)$/);if(!m)return t;return tNote(m[1],s,uf)+m[2].replace(/\/([A-G][#b]?)/g,function(f,b){return "/"+tNote(b,s,uf);});}
+  function tProg(x,s,uf){if(!x)return x;return x.replace(/\u266F/g,"#").replace(/\u266D/g,"b").split(/(\s+|\||,)/).map(function(t){return /^[A-G]/.test(t)?tToken(t,s,uf):t;}).join("");}
+
+  function uid(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);}
+  function defaultParts(){return ["Lead","Top","2nd","3rd","Bass","Perc"].map(function(n){return {id:uid(),name:n};});}
+  function newPhrase(){return {id:uid(),lyric:"",chord:""};}
+  function newCell(){return {audio:false,score:false};}
+  function makeSection(name,parts){var c={};parts.forEach(function(p){c[p.id]=newCell();});return {id:uid(),name:name||"新セクション",memo:"",phrases:[newPhrase()],cells:c,images:[],open:true};}
+  function makeSong(title,full){var parts=defaultParts();var names=full?["イントロ","Aメロ","Bメロ","サビ","アウトロ"]:["Aメロ"];return {id:uid(),title:title||"",bpm:"",keyRoot:0,parts:parts,sections:names.map(function(n){return makeSection(n,parts);})};}
+  function defaultState(){var s=makeSong("",true);return {songs:[s],currentSongId:s.id};}
+
+  function migrateSong(song){
+    if(!song.id)song.id=uid();
+    if(song.title==null)song.title="";
+    if(song.bpm==null)song.bpm="";
+    if(typeof song.keyRoot!=="number")song.keyRoot=0;
+    if(!Array.isArray(song.parts)||!song.parts.length)song.parts=defaultParts();
+    if(!Array.isArray(song.sections))song.sections=[];
+    song.sections.forEach(function(sec){
+      if(!sec.id)sec.id=uid();
+      if(sec.name==null)sec.name="";
+      if(sec.memo==null)sec.memo="";
+      if(typeof sec.open!=="boolean")sec.open=true;
+      if(!Array.isArray(sec.images))sec.images=[];
+      if(!Array.isArray(sec.phrases)){
+        if(sec.lyrics!=null||sec.chords!=null)sec.phrases=[{id:uid(),lyric:sec.lyrics||"",chord:sec.chords||""}];
+        else sec.phrases=[newPhrase()];
+      }
+      sec.phrases.forEach(function(ph){if(!ph.id)ph.id=uid();if(ph.lyric==null)ph.lyric="";if(ph.chord==null)ph.chord="";});
+      if(!sec.phrases.length)sec.phrases.push(newPhrase());
+      if(!sec.cells)sec.cells={};
+      var old=sec.status||{};
+      song.parts.forEach(function(p){
+        var c=sec.cells[p.id];
+        if(!c||typeof c!=="object"){
+          var v=old[p.id];
+          sec.cells[p.id]=(v===3)?{audio:true,score:true}:newCell();
+        }else sec.cells[p.id]={audio:!!c.audio,score:!!c.score};
+      });
+      delete sec.status;delete sec.lyrics;delete sec.chords;
+    });
+    return song;
+  }
+  function migrate(raw){
+    if(!raw||typeof raw!=="object")return defaultState();
+    if(Array.isArray(raw.songs)){if(!raw.songs.length)return defaultState();raw.songs.forEach(migrateSong);if(!raw.currentSongId||!raw.songs.some(function(s){return s.id===raw.currentSongId;}))raw.currentSongId=raw.songs[0].id;return raw;}
+    if(raw.meta&&raw.parts&&raw.sections){var sg=migrateSong({id:uid(),title:raw.meta.title||"",bpm:raw.meta.bpm||"",keyRoot:raw.meta.keyRoot||0,parts:raw.parts,sections:raw.sections});return {songs:[sg],currentSongId:sg.id};}
+    return defaultState();
+  }
+
+  function saveLocal(){try{localStorage.setItem(DATA_KEY,JSON.stringify(state));}catch(e){toast("保存容量の上限かもしれません（画像が多い）",true);}}
+  function loadLocal(){
+    try{var r=localStorage.getItem(DATA_KEY);if(r)return JSON.parse(r);}catch(e){}
+    try{var c=localStorage.getItem(OLD_CLOUD);if(c)return JSON.parse(c);}catch(e){}
+    try{var v=localStorage.getItem(OLD_V3);if(v)return JSON.parse(v);}catch(e){}
+    return null;
+  }
+  function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}}
+  function loadSettings(){try{var r=localStorage.getItem(SET_KEY);if(r)return JSON.parse(r);}catch(e){}return {token:"",gistId:""};}
+
+  var state=migrate(loadLocal()||defaultState());
+  var settings=loadSettings();
+  var liveSync=false, activeSectionId=null;
+
+  function cs(){return state.songs.find(function(s){return s.id===state.currentSongId;})||state.songs[0];}
+  function songStats(song){var t=0,au=0,sc=0,d=0;song.sections.forEach(function(s){song.parts.forEach(function(p){var c=s.cells[p.id]||newCell();t++;if(c.audio)au++;if(c.score)sc++;if(c.audio&&c.score)d++;});});return {donePct:t?Math.round(d/t*100):0,auPct:t?Math.round(au/t*100):0,scPct:t?Math.round(sc/t*100):0};}
+  function autosize(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight)+"px";}
+  var toastTimer;function toast(m,e){var t=document.getElementById("toast");document.getElementById("toastMsg").textContent=m;t.classList.toggle("err",!!e);t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
+  function setLive(on,txt){liveSync=on;var l=document.getElementById("live");l.classList.toggle("on",on);document.getElementById("liveText").textContent=txt||(on?"LIVE SYNC":"LOCAL MODE");}
+
+  /* ---- gist ---- */
+  function ghHeaders(){var h={"Accept":"application/vnd.github+json"};if(settings.token)h["Authorization"]="Bearer "+settings.token;return h;}
+  function gistSave(){
+    if(!settings.token){toast("Tokenが未設定です",true);return;}
+    setLive(false,"SAVING…");
+    var body={files:{}};body.files[GIST_FILE]={content:JSON.stringify(state,null,2)};var url,method;
+    if(settings.gistId){url="https://api.github.com/gists/"+settings.gistId;method="PATCH";}else{url="https://api.github.com/gists";method="POST";body.description="AcaProgress X data";body.public=false;}
+    var h=ghHeaders();h["Content-Type"]="application/json";
+    fetch(url,{method:method,headers:h,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){
+      if(!settings.gistId&&d.id){settings.gistId=d.id;saveSettings();document.getElementById("ghGist").value=d.id;}
+      setLive(true,"LIVE SYNC");toast("クラウドに保存しました");
+    }).catch(function(e){setLive(false,"SYNC ERROR");toast("保存に失敗: "+e.message,true);});
+  }
+  function gistFetch(){
+    if(!settings.gistId){toast("Gist IDが未設定です",true);return;}
+    setLive(false,"FETCHING…");
+    fetch("https://api.github.com/gists/"+settings.gistId,{headers:ghHeaders()}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){
+      var f=d.files&&d.files[GIST_FILE];if(!f)throw new Error(GIST_FILE+" 不検出");
+      function ap(tx){state=migrate(JSON.parse(tx));saveLocal();renderAll();setLive(true,"LIVE SYNC");toast("クラウドから読み込みました");}
+      if(f.truncated&&f.raw_url)fetch(f.raw_url).then(function(r){return r.text();}).then(ap);else ap(f.content);
+    }).catch(function(e){setLive(false,"SYNC ERROR");toast("読込に失敗: "+e.message,true);});
+  }
+
+  /* settings inputs */
+  var elToken=document.getElementById("ghToken"),elGist=document.getElementById("ghGist");
+  elToken.value=settings.token||"";elGist.value=settings.gistId||"";
+  elToken.addEventListener("input",function(){settings.token=elToken.value.trim();saveSettings();});
+  elGist.addEventListener("input",function(){settings.gistId=elGist.value.trim();saveSettings();});
+  document.getElementById("saveBtn").addEventListener("click",gistSave);
+  document.getElementById("fetchBtn").addEventListener("click",gistFetch);
+  (function(){var b=document.getElementById("cloudBox");if(!(settings.token||settings.gistId))b.classList.add("collapsed");document.getElementById("cloudToggle").addEventListener("click",function(){b.classList.toggle("collapsed");});})();
+  if(settings.token&&settings.gistId)setLive(true,"LIVE SYNC");
+
+  /* ---- sidebar ---- */
+  function renderSidebar(){
+    var list=document.getElementById("songlist");list.innerHTML="";
+    state.songs.forEach(function(song){
+      var st=songStats(song);
+      var it=document.createElement("div");it.className="song-item"+(song.id===state.currentSongId?" active":"");
+      var t=document.createElement("span");t.className="t";t.textContent=song.title||"無題";
+      var p=document.createElement("span");p.className="p";p.textContent=st.donePct+"%";
+      var x=document.createElement("button");x.className="x";x.innerHTML='<i class="fa-solid fa-xmark"></i>';
+      x.addEventListener("click",function(e){e.stopPropagation();if(!confirm("この曲を削除しますか？"))return;state.songs=state.songs.filter(function(s){return s.id!==song.id;});if(!state.songs.length)state.songs.push(makeSong("",true));if(!state.songs.some(function(s){return s.id===state.currentSongId;}))state.currentSongId=state.songs[0].id;saveLocal();renderAll();});
+      it.appendChild(t);it.appendChild(p);it.appendChild(x);
+      it.addEventListener("click",function(){state.currentSongId=song.id;saveLocal();renderAll();});
+      list.appendChild(it);
+    });
+  }
+  document.getElementById("addSong").addEventListener("click",function(){var ns=makeSong("",false);state.songs.push(ns);state.currentSongId=ns.id;saveLocal();renderAll();});
+
+  /* ---- transpose ---- */
+  function transpose(dir){
+    var song=cs();var newRoot=((song.keyRoot+dir)%12+12)%12;var uf=FLATKEY[newRoot];
+    song.sections.forEach(function(sec){sec.phrases.forEach(function(ph){ph.chord=tProg(ph.chord,dir,uf);});});
+    song.keyRoot=newRoot;saveLocal();renderMain();
+  }
+
+  /* ---- main render ---- */
+  var taps=[];
+  function renderMain(){
+    var song=cs();var main=document.getElementById("main");main.innerHTML="";
+
+    // HUD
+    var hud=document.createElement("div");hud.className="hud glass";
+    hud.innerHTML=
+      '<input id="songTitle" class="title-in" placeholder="UNTITLED ARRANGEMENT">'+
+      '<div class="hud-mod"><span class="lab">Tempo</span><div class="bpm-box"><input id="songBpm" class="bpm-in" inputmode="numeric" placeholder="—"><button class="tap" id="tapBtn">TAP</button></div></div>'+
+      '<div class="hud-mod"><span class="lab">Universal Transposer</span><div class="transposer"><button class="knob" id="trDown"><i class="fa-solid fa-minus"></i></button><span class="key-read" id="keyRead"></span><button class="knob" id="trUp"><i class="fa-solid fa-plus"></i></button></div></div>';
+    main.appendChild(hud);
+
+    // progress
+    var st=songStats(song);
+    var pb=document.createElement("div");pb.className="prog-bar";
+    pb.innerHTML=
+      '<div class="pi"><i class="fa-solid fa-bolt" style="color:var(--mint2)"></i>COMPLETE <span class="bar done"><span id="bDone" style="width:'+st.donePct+'%"></span></span><b class="done" id="pDone">'+st.donePct+'%</b></div>'+
+      '<div class="pi"><i class="fa-solid fa-music" style="color:var(--cyan)"></i>AUDIO <span class="bar au"><span id="bAu" style="width:'+st.auPct+'%"></span></span><b class="au" id="pAu">'+st.auPct+'%</b></div>'+
+      '<div class="pi"><i class="fa-solid fa-file-lines" style="color:var(--mint2)"></i>SCORE <span class="bar sc"><span id="bSc" style="width:'+st.scPct+'%"></span></span><b class="sc" id="pSc">'+st.scPct+'%</b></div>';
+    main.appendChild(pb);
+
+    // parts bar
+    var pbar=document.createElement("div");pbar.className="parts-bar";
+    var pl=document.createElement("span");pl.className="pl";pl.textContent="PARTS";pbar.appendChild(pl);
+    song.parts.forEach(function(p){
+      var ch=document.createElement("div");ch.className="pchip";
+      var inp=document.createElement("input");inp.value=p.name;inp.addEventListener("input",function(){p.name=inp.value;saveLocal();document.querySelectorAll('[data-pn="'+p.id+'"]').forEach(function(e){e.textContent=p.name;});});
+      var x=document.createElement("button");x.className="x";x.innerHTML='<i class="fa-solid fa-xmark"></i>';
+      x.addEventListener("click",function(){if(song.parts.length<=1){toast("パートは最低1つ必要",true);return;}song.parts=song.parts.filter(function(q){return q.id!==p.id;});song.sections.forEach(function(s){delete s.cells[p.id];});saveLocal();renderMain();});
+      ch.appendChild(inp);ch.appendChild(x);pbar.appendChild(ch);
+    });
+    var ap=document.createElement("button");ap.className="add-part";ap.innerHTML='<i class="fa-solid fa-plus"></i>';
+    ap.addEventListener("click",function(){var np={id:uid(),name:"新"};song.parts.push(np);song.sections.forEach(function(s){s.cells[np.id]=newCell();});saveLocal();renderMain();});
+    pbar.appendChild(ap);
+    main.appendChild(pbar);
+
+    // sections
+    song.sections.forEach(function(sec,idx){main.appendChild(renderSection(song,sec,idx));});
+
+    var addS=document.createElement("button");addS.className="add-section";addS.innerHTML='<i class="fa-solid fa-plus"></i> セクションを追加';
+    addS.addEventListener("click",function(){song.sections.push(makeSection("新セクション",song.parts));saveLocal();renderMain();});
+    main.appendChild(addS);
+
+    var ft=document.createElement("footer");ft.className="note";
+    ft.innerHTML='マスの <b>AUDIO</b>(Cubase) と <b>SCORE</b>(Dorico) を両方ONで完全完了（脈動発光）。Universal Transposerでキーを回すと全フレーズのコードが瞬時に書き換わります。各セクションの <i class="fa-solid fa-camera"></i> から、または <kbd>Ctrl+V</kbd> でスクショを貼り付け→赤ペン＆トリミング。';
+    main.appendChild(ft);
+
+    // wire HUD
+    var ti=document.getElementById("songTitle"),bp=document.getElementById("songBpm");
+    ti.value=song.title;bp.value=song.bpm;document.getElementById("keyRead").innerHTML=KEY_LABEL[song.keyRoot];
+    ti.addEventListener("input",function(){song.title=ti.value;saveLocal();renderSidebar();});
+    bp.addEventListener("input",function(){song.bpm=bp.value;saveLocal();});
+    function knob(btn,dir){btn.addEventListener("click",function(){btn.classList.remove("spin");void btn.offsetWidth;btn.classList.add("spin");transpose(dir);});}
+    knob(document.getElementById("trUp"),1);knob(document.getElementById("trDown"),-1);
+    document.getElementById("tapBtn").addEventListener("click",function(){var b=this,now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);b.classList.add("flash");setTimeout(function(){b.classList.remove("flash");},90);if(taps.length>=2){var r=taps.slice(-8),iv=[];for(var i=1;i<r.length;i++)iv.push(r[i]-r[i-1]);var avg=iv.reduce(function(a,c){return a+c;},0)/iv.length,bpm=Math.round(60000/avg);if(bpm>=20&&bpm<=400){song.bpm=String(bpm);bp.value=bpm;saveLocal();}}});
+
+    var ms=main.querySelectorAll(".memo");for(var i=0;i<ms.length;i++)autosize(ms[i]);
+  }
+
+  function refreshProg(){var s=songStats(cs());[["bDone","pDone","donePct"],["bAu","pAu","auPct"],["bSc","pSc","scPct"]].forEach(function(a){var bar=document.getElementById(a[0]);if(bar){bar.style.width=s[a[2]]+"%";document.getElementById(a[1]).textContent=s[a[2]]+"%";}});}
+
+  function renderSection(song,sec,idx){
+    var card=document.createElement("div");card.className="sec glass"+(sec.open?" open":"");
+    card.addEventListener("focusin",function(){activeSectionId=sec.id;});
+
+    var head=document.createElement("div");head.className="sec-head";
+    var grip=document.createElement("div");grip.className="grip";
+    var up=document.createElement("button");up.className="ord-btn";up.innerHTML='<i class="fa-solid fa-chevron-up"></i>';up.disabled=idx===0;up.addEventListener("click",function(e){e.stopPropagation();move(idx,-1);});
+    var dn=document.createElement("button");dn.className="ord-btn";dn.innerHTML='<i class="fa-solid fa-chevron-down"></i>';dn.disabled=idx===song.sections.length-1;dn.addEventListener("click",function(e){e.stopPropagation();move(idx,1);});
+    grip.appendChild(up);grip.appendChild(dn);
+    var sidx=document.createElement("span");sidx.className="sec-idx";sidx.textContent=String(idx+1).padStart(2,"0");
+    var nm=document.createElement("input");nm.className="sec-name";nm.value=sec.name;nm.placeholder="SECTION";
+    nm.addEventListener("click",function(e){e.stopPropagation();});
+    nm.addEventListener("input",function(){sec.name=nm.value;saveLocal();});
+    var mini=document.createElement("span");mini.className="sec-mini";
+    function setMini(){var s=secStat(song,sec);mini.textContent=s.d+"/"+s.t;}setMini();
+    var tools=document.createElement("div");tools.className="sec-tools";
+    var insBtn=document.createElement("button");insBtn.className="stool";insBtn.title="直下に挿入";insBtn.innerHTML='<i class="fa-solid fa-plus"></i>';insBtn.addEventListener("click",function(e){e.stopPropagation();song.sections.splice(idx+1,0,makeSection("新セクション",song.parts));saveLocal();renderMain();});
+    var shotBtn=document.createElement("button");shotBtn.className="stool";shotBtn.title="スクショを貼り付け（赤ペン）";shotBtn.innerHTML='<i class="fa-solid fa-camera"></i>';shotBtn.addEventListener("click",function(e){e.stopPropagation();activeSectionId=sec.id;openEditor(null,sec.id,-1);});
+    var del=document.createElement("button");del.className="stool del";del.title="削除";del.innerHTML='<i class="fa-solid fa-trash-can"></i>';del.addEventListener("click",function(e){e.stopPropagation();song.sections=song.sections.filter(function(s){return s.id!==sec.id;});saveLocal();renderMain();});
+    var chev=document.createElement("i");chev.className="fa-solid fa-chevron-down sec-chev";
+    var ocrBtn=document.createElement("button");ocrBtn.className="stool";ocrBtn.title="歌詞をOCRで取り込み";ocrBtn.innerHTML='<i class="fa-solid fa-closed-captioning"></i>';ocrBtn.addEventListener("click",function(e){e.stopPropagation();activeSectionId=sec.id;openOCR({mode:"section",sectionId:sec.id});});
+    tools.appendChild(insBtn);tools.appendChild(ocrBtn);tools.appendChild(shotBtn);tools.appendChild(del);tools.appendChild(chev);
+    head.appendChild(grip);head.appendChild(sidx);head.appendChild(nm);head.appendChild(mini);head.appendChild(tools);
+    head.addEventListener("click",function(){sec.open=!sec.open;card.classList.toggle("open",sec.open);saveLocal();});
+    card.appendChild(head);
+
+    var bw=document.createElement("div");bw.className="sec-body-wrap";var bi=document.createElement("div");bi.className="sec-body-inner";
+    var body=document.createElement("div");body.className="sec-body";
+
+    // left: phrases + memo + shots
+    var left=document.createElement("div");
+    var pl=document.createElement("div");pl.className="phlabel";pl.innerHTML='<i class="fa-solid fa-align-left"></i> LYRICS / CHORDS';left.appendChild(pl);
+    var phs=document.createElement("div");phs.className="phrases";
+    sec.phrases.forEach(function(ph){
+      var row=document.createElement("div");row.className="phrase";
+      var ly=document.createElement("input");ly.className="lyric";ly.value=ph.lyric;ly.placeholder="歌詞フレーズ…";ly.addEventListener("input",function(){ph.lyric=ly.value;saveLocal();});
+      var cl=document.createElement("div");cl.className="chordline";
+      var ic=document.createElement("span");ic.className="cl-ic";ic.textContent="♪";
+      var cd=document.createElement("input");cd.className="chord";cd.value=ph.chord;cd.placeholder="C  G  Am7  F";cd.addEventListener("input",function(){ph.chord=cd.value;saveLocal();});
+      var phx=document.createElement("button");phx.className="ph-x";phx.innerHTML='<i class="fa-solid fa-xmark"></i>';phx.title="削除";phx.addEventListener("click",function(){sec.phrases=sec.phrases.filter(function(q){return q.id!==ph.id;});if(!sec.phrases.length)sec.phrases.push(newPhrase());saveLocal();renderMain();});
+      cl.appendChild(ic);cl.appendChild(cd);cl.appendChild(phx);
+      row.appendChild(ly);row.appendChild(cl);phs.appendChild(row);
+    });
+    left.appendChild(phs);
+    var addPh=document.createElement("button");addPh.className="ph-add";addPh.innerHTML='<i class="fa-solid fa-plus"></i> フレーズ追加';addPh.style.marginTop="9px";addPh.addEventListener("click",function(){sec.phrases.push(newPhrase());saveLocal();renderMain();});
+    left.appendChild(addPh);
+
+    var memo=document.createElement("textarea");memo.className="memo";memo.value=sec.memo;memo.placeholder="演出メモ / UVR抽出ファイル名 / 参考曲 …";memo.addEventListener("input",function(){sec.memo=memo.value;autosize(memo);saveLocal();});
+    left.appendChild(memo);
+
+    if(sec.images.length){
+      var shots=document.createElement("div");shots.className="shots";
+      sec.images.forEach(function(src,ii){
+        var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src=src;sh.appendChild(im);
+        var sx=document.createElement("button");sx.className="sx";sx.innerHTML='<i class="fa-solid fa-xmark"></i>';sx.addEventListener("click",function(e){e.stopPropagation();sec.images.splice(ii,1);saveLocal();renderMain();});
+        sh.appendChild(sx);sh.addEventListener("click",function(){openEditor(src,sec.id,ii);});
+        shots.appendChild(sh);
+      });
+      left.appendChild(shots);
+    }
+    body.appendChild(left);
+
+    // right: double-goal tiles
+    var right=document.createElement("div");right.className="tiles-box";
+    var tl=document.createElement("div");tl.className="tlab";tl.innerHTML='<i class="fa-solid fa-bullseye"></i> DOUBLE-GOAL';right.appendChild(tl);
+    var tiles=document.createElement("div");tiles.className="tiles";
+    song.parts.forEach(function(p){
+      var c=sec.cells[p.id]||(sec.cells[p.id]=newCell());
+      var tile=document.createElement("div");
+      function cls(){tile.className="tile"+((c.audio&&c.score)?" complete":"");}cls();
+      var tn=document.createElement("div");tn.className="tn";tn.textContent=p.name;tn.setAttribute("data-pn",p.id);
+      var sw=document.createElement("div");sw.className="sw2";
+      var ga=document.createElement("button");ga.className="gsw audio"+(c.audio?" on":"");ga.innerHTML='<i class="fa-solid fa-music"></i>AUDIO';ga.title="Cubase 音源/MIDI 完了";
+      var gs=document.createElement("button");gs.className="gsw score"+(c.score?" on":"");gs.innerHTML='<i class="fa-solid fa-file-lines"></i>SCORE';gs.title="Dorico 楽譜 完了";
+      ga.addEventListener("click",function(){c.audio=!c.audio;ga.classList.toggle("on",c.audio);cls();saveLocal();setMini();refreshProg();renderSidebar();});
+      gs.addEventListener("click",function(){c.score=!c.score;gs.classList.toggle("on",c.score);cls();saveLocal();setMini();refreshProg();renderSidebar();});
+      sw.appendChild(ga);sw.appendChild(gs);tile.appendChild(tn);tile.appendChild(sw);tiles.appendChild(tile);
+    });
+    right.appendChild(tiles);
+    body.appendChild(right);
+
+    bi.appendChild(body);bw.appendChild(bi);card.appendChild(bw);
+    return card;
+  }
+  function secStat(song,sec){var t=0,d=0;song.parts.forEach(function(p){var c=sec.cells[p.id]||newCell();t++;if(c.audio&&c.score)d++;});return {t:t,d:d};}
+  function move(idx,dir){var song=cs(),to=idx+dir;if(to<0||to>=song.sections.length)return;var a=song.sections,t=a[idx];a[idx]=a[to];a[to]=t;saveLocal();renderMain();}
+
+  /* ---- export/import ---- */
+  document.getElementById("exportBtn").addEventListener("click",function(){var j=JSON.stringify(state,null,2),b=new Blob([j],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="acaprogress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);toast("JSONを書き出しました");});
+  document.getElementById("importBtn").addEventListener("click",function(){document.getElementById("fileInput").click();});
+  document.getElementById("fileInput").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{state=migrate(JSON.parse(rd.result));saveLocal();renderAll();toast("読み込みました");}catch(err){toast("読み込めませんでした",true);}e.target.value="";};rd.readAsText(f);});
+
+  /* ===== image editor ===== */
+  var ED={sectionId:null,replace:-1,img:null,strokes:[],mode:"pen",color:"#ff3b30",scale:1,
+    drawing:false,cur:null,crop:null,cropStart:null};
+  var modal=document.getElementById("modal"),canvas=document.getElementById("edCanvas"),ctx=canvas.getContext("2d");
+  var edEmpty=document.getElementById("edEmpty");
+
+  function openEditor(src,sectionId,replaceIdx){
+    ED.sectionId=sectionId;ED.replace=(replaceIdx==null?-1:replaceIdx);ED.strokes=[];ED.crop=null;ED.cropStart=null;ED.mode="pen";ED.img=null;
+    setTool("pen");modal.classList.add("show");
+    if(src)loadImg(src);else{canvas.style.display="none";edEmpty.style.display="block";}
+  }
+  function closeEditor(){modal.classList.remove("show");}
+  function loadImg(src){var im=new Image();im.onload=function(){ED.img=im;fit();redraw();edEmpty.style.display="none";canvas.style.display="block";};im.src=src;}
+  function fit(){
+    var maxW=Math.min(800,(modal.clientWidth||800)-72),maxH=(window.innerHeight*0.62);
+    var w=ED.img.width,h=ED.img.height;var s=Math.min(maxW/w,maxH/h,1);ED.scale=s;
+    canvas.width=Math.round(w*s);canvas.height=Math.round(h*s);
+  }
+  function redraw(){
+    if(!ED.img)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(ED.img,0,0,canvas.width,canvas.height);
+    ctx.lineCap="round";ctx.lineJoin="round";
+    function drawStroke(st){ctx.strokeStyle=st.color;ctx.lineWidth=st.w;ctx.beginPath();st.pts.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();}
+    ED.strokes.forEach(drawStroke);if(ED.cur)drawStroke(ED.cur);
+    if(ED.crop){ctx.save();ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.clearRect(ED.crop.x,ED.crop.y,ED.crop.w,ED.crop.h);ctx.drawImage(ED.img,ED.crop.x/ED.scale,ED.crop.y/ED.scale,ED.crop.w/ED.scale,ED.crop.h/ED.scale,ED.crop.x,ED.crop.y,ED.crop.w,ED.crop.h);ED.strokes.forEach(drawStroke);ctx.strokeStyle="#34d399";ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(ED.crop.x,ED.crop.y,ED.crop.w,ED.crop.h);ctx.setLineDash([]);ctx.restore();}
+  }
+  function pos(e){var r=canvas.getBoundingClientRect();var cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;var cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;return {x:cx*(canvas.width/r.width),y:cy*(canvas.height/r.height)};}
+  canvas.addEventListener("pointerdown",function(e){if(!ED.img)return;var p=pos(e);if(ED.mode==="pen"){ED.drawing=true;ED.cur={color:ED.color,w:3,pts:[p]};}else{ED.drawing=true;ED.cropStart=p;ED.crop={x:p.x,y:p.y,w:0,h:0};}});
+  canvas.addEventListener("pointermove",function(e){if(!ED.drawing||!ED.img)return;var p=pos(e);if(ED.mode==="pen"){ED.cur.pts.push(p);}else{var s=ED.cropStart;ED.crop={x:Math.min(s.x,p.x),y:Math.min(s.y,p.y),w:Math.abs(p.x-s.x),h:Math.abs(p.y-s.y)};}redraw();});
+  window.addEventListener("pointerup",function(){if(!ED.drawing)return;ED.drawing=false;if(ED.mode==="pen"&&ED.cur){ED.strokes.push(ED.cur);ED.cur=null;redraw();}});
+
+  function setTool(m){ED.mode=m;document.getElementById("tPen").classList.toggle("active",m==="pen");document.getElementById("tCrop").classList.toggle("active",m==="crop");document.getElementById("tApplyCrop").style.display=(m==="crop")?"inline-flex":"none";if(m!=="crop"){ED.crop=null;ED.cropStart=null;if(ED.img)redraw();}}
+  document.getElementById("tPen").addEventListener("click",function(){setTool("pen");});
+  document.getElementById("tCrop").addEventListener("click",function(){setTool("crop");});
+  document.getElementById("tApplyCrop").addEventListener("click",function(){
+    if(!ED.crop||ED.crop.w<6||ED.crop.h<6){toast("切り抜き範囲をドラッグで指定",true);return;}
+    var off=document.createElement("canvas");off.width=ED.crop.w;off.height=ED.crop.h;var octx=off.getContext("2d");
+    octx.drawImage(canvas,ED.crop.x,ED.crop.y,ED.crop.w,ED.crop.h,0,0,ED.crop.w,ED.crop.h);
+    var im=new Image();im.onload=function(){ED.img=im;ED.strokes=[];ED.crop=null;ED.cropStart=null;setTool("pen");fit();redraw();};im.src=off.toDataURL("image/png");
+  });
+  document.getElementById("tUndo").addEventListener("click",function(){ED.strokes.pop();redraw();});
+  document.getElementById("tClear").addEventListener("click",function(){ED.strokes=[];redraw();});
+  Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(sw){sw.addEventListener("click",function(){ED.color=sw.getAttribute("data-c");document.querySelectorAll(".swatch").forEach(function(s){s.classList.remove("sel");});sw.classList.add("sel");});});
+  document.getElementById("edCancel").addEventListener("click",closeEditor);
+  document.getElementById("edSave").addEventListener("click",function(){
+    if(!ED.img){toast("画像がありません（Ctrl+Vで貼り付け）",true);return;}
+    ED.crop=null;redraw();
+    var out=canvas;var W=canvas.width;
+    if(W>1200){var off=document.createElement("canvas");var sc=1200/W;off.width=1200;off.height=Math.round(canvas.height*sc);off.getContext("2d").drawImage(canvas,0,0,off.width,off.height);out=off;}
+    var data=out.toDataURL("image/jpeg",0.85);
+    var sec=cs().sections.find(function(s){return s.id===ED.sectionId;})||cs().sections[0];
+    if(!sec){closeEditor();return;}
+    if(ED.replace>=0&&sec.images[ED.replace]!=null)sec.images[ED.replace]=data;else sec.images.push(data);
+    saveLocal();renderMain();closeEditor();toast("スクショを保存しました");
+  });
+  modal.addEventListener("click",function(e){if(e.target===modal)closeEditor();});
+
+  // global paste
+  document.addEventListener("paste",function(e){
+    var items=(e.clipboardData||window.clipboardData)&&(e.clipboardData||window.clipboardData).items;if(!items)return;
+    for(var i=0;i<items.length;i++){if(items[i].type&&items[i].type.indexOf("image")===0){var blob=items[i].getAsFile();if(!blob)continue;var rd=new FileReader();rd.onload=function(ev){if(OCRM.classList.contains("show")){ocrLoadImg(ev.target.result);}else{if(!modal.classList.contains("show"))openEditor(null,activeSectionId||(cs().sections[0]&&cs().sections[0].id),-1);loadImg(ev.target.result);}};rd.readAsDataURL(blob);e.preventDefault();return;}}
+  });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(modal.classList.contains("show"))closeEditor();if(OCRM.classList.contains("show"))closeOCR();}});
+
+  /* ===== OCR import ===== */
+  var OCRM=document.getElementById("ocrModal"),ocrCanvas=document.getElementById("ocrCanvas"),ocrCtx=ocrCanvas.getContext("2d"),ocrEmpty=document.getElementById("ocrEmpty");
+  var OCR={mode:"new",sectionId:null,img:null,scale:1,crop:null,cropStart:null,drawing:false,items:[]};
+
+  function ensureTesseract(cb){if(window.Tesseract){cb();return;}var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";sc.onload=function(){cb();};sc.onerror=function(){toast("OCR部品の読込に失敗（要ネット接続）",true);};document.head.appendChild(sc);}
+
+  function openOCR(opt){OCR.mode=(opt&&opt.mode)||"new";OCR.sectionId=(opt&&opt.sectionId)||null;OCR.img=null;OCR.crop=null;OCR.cropStart=null;OCR.items=[];OCRM.classList.add("show");ocrStage(1);ocrCanvas.style.display="none";ocrEmpty.style.display="block";document.getElementById("ocrProgress").style.display="none";}
+  function closeOCR(){OCRM.classList.remove("show");}
+  function ocrStage(n){document.getElementById("ocrStage1").style.display=n===1?"block":"none";document.getElementById("ocrStage2").style.display=n===2?"block":"none";}
+
+  function ocrLoadImg(src){var im=new Image();im.onload=function(){OCR.img=im;OCR.crop=null;ocrFit();ocrRedraw();ocrEmpty.style.display="none";ocrCanvas.style.display="block";};im.src=src;}
+  function ocrFit(){var maxW=Math.min(760,(OCRM.clientWidth||760)-72),maxH=window.innerHeight*0.5;var w=OCR.img.width,h=OCR.img.height,s=Math.min(maxW/w,maxH/h,1);OCR.scale=s;ocrCanvas.width=Math.round(w*s);ocrCanvas.height=Math.round(h*s);}
+  function ocrRedraw(){if(!OCR.img)return;ocrCtx.clearRect(0,0,ocrCanvas.width,ocrCanvas.height);ocrCtx.drawImage(OCR.img,0,0,ocrCanvas.width,ocrCanvas.height);if(OCR.crop){var c=OCR.crop;ocrCtx.save();ocrCtx.fillStyle="rgba(0,0,0,.5)";ocrCtx.fillRect(0,0,ocrCanvas.width,ocrCanvas.height);ocrCtx.drawImage(OCR.img,c.x/OCR.scale,c.y/OCR.scale,c.w/OCR.scale,c.h/OCR.scale,c.x,c.y,c.w,c.h);ocrCtx.strokeStyle="#22d3ee";ocrCtx.lineWidth=2;ocrCtx.setLineDash([6,4]);ocrCtx.strokeRect(c.x,c.y,c.w,c.h);ocrCtx.setLineDash([]);ocrCtx.restore();}}
+  function ocrPos(e){var r=ocrCanvas.getBoundingClientRect();var cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;return {x:cx*(ocrCanvas.width/r.width),y:cy*(ocrCanvas.height/r.height)};}
+  ocrCanvas.addEventListener("pointerdown",function(e){if(!OCR.img)return;var p=ocrPos(e);OCR.drawing=true;OCR.cropStart=p;OCR.crop={x:p.x,y:p.y,w:0,h:0};});
+  ocrCanvas.addEventListener("pointermove",function(e){if(!OCR.drawing||!OCR.img)return;var p=ocrPos(e),s=OCR.cropStart;OCR.crop={x:Math.min(s.x,p.x),y:Math.min(s.y,p.y),w:Math.abs(p.x-s.x),h:Math.abs(p.y-s.y)};ocrRedraw();});
+  window.addEventListener("pointerup",function(){if(OCR.drawing){OCR.drawing=false;if(OCR.crop&&(OCR.crop.w<6||OCR.crop.h<6))OCR.crop=null;ocrRedraw();}});
+  function ocrCropCanvas(){if(OCR.crop&&OCR.crop.w>6&&OCR.crop.h>6){var c=OCR.crop,nw=Math.round(c.w/OCR.scale),nh=Math.round(c.h/OCR.scale),off=document.createElement("canvas");off.width=nw;off.height=nh;off.getContext("2d").drawImage(OCR.img,c.x/OCR.scale,c.y/OCR.scale,nw,nh,0,0,nw,nh);return off;}var o=document.createElement("canvas");o.width=OCR.img.width;o.height=OCR.img.height;o.getContext("2d").drawImage(OCR.img,0,0);return o;}
+
+  function isChordTok(tk){if(!tk)return false;return /^[A-G](?:#|b|\u266F|\u266D)?(?:maj|min|m|M|dim|aug|sus|add|\u00b0|\u00f8|\u0394|\+|-)?\d{0,2}(?:(?:#|b|\u266F|\u266D)?\d{1,2}|sus\d|add\d{1,2})*(?:\/[A-G](?:#|b|\u266F|\u266D)?)?$/.test(tk);}
+  function isChordLine(line){var t=line.trim().split(/\s+/).filter(Boolean);if(!t.length||t.length>12)return false;var ok=t.filter(isChordTok).length;return ok===t.length||(ok>=Math.ceil(t.length*0.7)&&line.length<=40);}
+  function isHeader(line){return /^[\[\(\u3010].{0,24}[\]\)\u3011]$/.test(line)||/^(イントロ|Aメロ|Bメロ|Cメロ|Dメロ|サビ|大サビ|ラスサビ|ラストサビ|間奏|アウトロ|前奏|verse|chorus|bridge|intro|outro|hook|pre[\- ]?chorus|refrain)\s*\d*$/i.test(line);}
+  function parseOCR(text){
+    var lines=text.split(/\r?\n/),items=[],pending="",blanks=0;
+    function flush(){if(pending){items.push({phrase:true,chord:pending,lyric:""});pending="";}}
+    lines.forEach(function(raw){
+      var line=raw.replace(/\s+$/,"").trim();
+      if(!line){blanks++;return;}
+      if(blanks>0){flush();if(items.length&&!items[items.length-1].brk)items.push({brk:true,name:""});blanks=0;}
+      if(isHeader(line)){flush();items.push({brk:true,name:line.replace(/^[\[\(\u3010]|[\]\)\u3011]$/g,"").trim()});return;}
+      if(isChordLine(line)){pending=(pending?pending+" ":"")+line;return;}
+      items.push({phrase:true,chord:pending,lyric:line});pending="";
+    });
+    flush();
+    while(items.length&&items[0].brk)items.shift();
+    while(items.length&&items[items.length-1].brk)items.pop();
+    if(!items.some(function(i){return i.phrase;}))items.push({phrase:true,chord:"",lyric:""});
+    return items;
+  }
+  function runOCR(){
+    if(!OCR.img){toast("画像がありません（Ctrl+Vで貼り付け）",true);return;}
+    var prog=document.getElementById("ocrProgress");prog.style.display="block";prog.textContent="OCR部品を準備中…";
+    ensureTesseract(function(){
+      prog.textContent="解析中…（初回は数十秒）";var src=ocrCropCanvas();
+      window.Tesseract.recognize(src,"jpn+eng",{logger:function(m){if(m&&m.status==="recognizing text")prog.textContent="解析中… "+Math.round((m.progress||0)*100)+"%";}})
+        .then(function(res){var text=(res&&res.data&&res.data.text)||"";OCR.items=parseOCR(text);prog.style.display="none";document.getElementById("ocrSongTitle").style.display=OCR.mode==="new"?"block":"none";renderOCRRows();ocrStage(2);})
+        .catch(function(){prog.style.display="none";toast("OCRに失敗しました",true);});
+    });
+  }
+  function renderOCRRows(){
+    var box=document.getElementById("ocrRows");box.innerHTML="";
+    OCR.items.forEach(function(it,idx){
+      if(it.brk){
+        var br=document.createElement("div");br.className="ocr-brk";
+        var bi=document.createElement("span");bi.className="bi";bi.textContent="SECTION";
+        var ni=document.createElement("input");ni.value=it.name||"";ni.placeholder="セクション名（任意）";ni.addEventListener("input",function(){it.name=ni.value;});
+        var x=document.createElement("button");x.className="ox";x.innerHTML='<i class="fa-solid fa-xmark"></i>';x.addEventListener("click",function(){OCR.items.splice(idx,1);renderOCRRows();});
+        br.appendChild(bi);br.appendChild(ni);br.appendChild(x);box.appendChild(br);
+      }else{
+        var row=document.createElement("div");row.className="ocr-row";
+        var oc=document.createElement("input");oc.className="oc";oc.value=it.chord||"";oc.placeholder="コード";oc.addEventListener("input",function(){it.chord=oc.value;});
+        var ol=document.createElement("input");ol.className="ol";ol.value=it.lyric||"";ol.placeholder="歌詞";ol.addEventListener("input",function(){it.lyric=ol.value;});
+        var x2=document.createElement("button");x2.className="ox";x2.innerHTML='<i class="fa-solid fa-xmark"></i>';x2.addEventListener("click",function(){OCR.items.splice(idx,1);renderOCRRows();});
+        row.appendChild(oc);row.appendChild(ol);row.appendChild(x2);box.appendChild(row);
+      }
+    });
+  }
+  function commitOCR(){
+    if(OCR.mode==="section"){
+      var song=cs();var sec=song.sections.find(function(s){return s.id===OCR.sectionId;})||song.sections[0];if(!sec){closeOCR();return;}
+      if(sec.phrases.length===1&&!sec.phrases[0].lyric&&!sec.phrases[0].chord)sec.phrases=[];
+      OCR.items.forEach(function(it){if(it.phrase)sec.phrases.push({id:uid(),lyric:it.lyric||"",chord:it.chord||""});});
+      if(!sec.phrases.length)sec.phrases.push(newPhrase());
+      saveLocal();renderMain();closeOCR();toast("歌詞を取り込みました");return;
+    }
+    var title=document.getElementById("ocrSongTitle").value.trim();
+    var song=makeSong(title,false);var parts=song.parts;song.sections=[];
+    function blankSec(name){var c={};parts.forEach(function(p){c[p.id]=newCell();});return {id:uid(),name:name||"",memo:"",phrases:[],cells:c,images:[],open:true};}
+    var cur=blankSec("");
+    OCR.items.forEach(function(it){if(it.brk){if(cur.phrases.length)song.sections.push(cur);cur=blankSec(it.name||"");}else if(it.phrase){cur.phrases.push({id:uid(),lyric:it.lyric||"",chord:it.chord||""});}});
+    if(cur.phrases.length)song.sections.push(cur);
+    if(!song.sections.length)song.sections.push(makeSection("Aメロ",parts));
+    song.sections.forEach(function(s,i){if(!s.name)s.name="セクション"+(i+1);if(!s.phrases.length)s.phrases.push(newPhrase());});
+    state.songs.push(song);state.currentSongId=song.id;saveLocal();renderAll();closeOCR();toast("歌詞から新規楽曲を作成しました");
+  }
+  document.getElementById("ocrSong").addEventListener("click",function(){openOCR({mode:"new"});});
+  document.getElementById("ocrRun").addEventListener("click",runOCR);
+  document.getElementById("ocrCancel1").addEventListener("click",closeOCR);
+  document.getElementById("ocrCancel2").addEventListener("click",closeOCR);
+  document.getElementById("ocrBack").addEventListener("click",function(){ocrStage(1);});
+  document.getElementById("ocrCommit").addEventListener("click",commitOCR);
+  document.getElementById("ocrAddPhrase").addEventListener("click",function(){OCR.items.push({phrase:true,chord:"",lyric:""});renderOCRRows();});
+  document.getElementById("ocrAddBreak").addEventListener("click",function(){OCR.items.push({brk:true,name:""});renderOCRRows();});
+  document.getElementById("ocrPick").addEventListener("click",function(){document.getElementById("ocrFileInput").click();});
+  document.getElementById("ocrFileInput").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(ev){ocrLoadImg(ev.target.result);};rd.readAsDataURL(f);e.target.value="";});
+  OCRM.addEventListener("click",function(e){if(e.target===OCRM)closeOCR();});
+
+  function renderAll(){renderSidebar();renderMain();}
+  renderAll();saveLocal();
+})();
+</script>
+</body>
+</html>
