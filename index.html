@@ -330,6 +330,15 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
 .ocr-brk .bi{color:var(--amber-ink);font-size:10px;font-weight:800;letter-spacing:.06em;}
 .ocr-brk input{flex:1;background:transparent;border:none;color:var(--amber-ink);font-weight:700;font-size:13px;padding:3px 4px;}
 .ocr-brk input:focus{outline:none;}
+.ro-banner{display:none;align-items:center;gap:9px;background:var(--cyan-soft);border:1px solid rgba(6,182,212,.4);color:var(--cyan-ink);padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:600;margin-bottom:14px;}
+body.ro .ro-banner{display:flex;}
+body.ro .stool,body.ro .ph-x,body.ro .ph-split,body.ro .ph-expl,body.ro .ph-add,body.ro .add-section,
+body.ro .insert-zone,body.ro .add-part,body.ro .pchip .x,body.ro .grip,body.ro .ph-grip,
+body.ro .kb,body.ro .tap,body.ro .song-item .x,body.ro .add-song,body.ro #saveBtn,
+body.ro .shot .sx,body.ro .kind-toggle{display:none !important;}
+body.ro .gsw{pointer-events:none;opacity:.8;}
+body.ro input,body.ro textarea{pointer-events:none;}
+body.ro .hud .title-in,body.ro .sec-name{cursor:default;}
 .ocr-iz{display:flex;align-items:center;justify-content:center;height:15px;position:relative;opacity:.3;transition:opacity .18s,height .18s;}
 .ocr-iz:hover{opacity:1;height:32px;}
 .ocr-iz::before{content:"";position:absolute;left:6px;right:6px;height:2px;background:repeating-linear-gradient(90deg,var(--border-2) 0 6px,transparent 6px 12px);}
@@ -405,6 +414,10 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     <div class="panel">
       <div class="row2"><button class="btn" id="fetchBtn"><i class="fa-solid fa-cloud-arrow-down"></i> 読込</button><button class="btn primary" id="saveBtn"><i class="fa-solid fa-cloud-arrow-up"></i> 保存</button></div>
       <label class="autofetch"><input type="checkbox" id="autoFetch"> 起動時に自動で読込</label>
+      <label class="autofetch"><input type="checkbox" id="autoSave"> 編集を自動でクラウド保存</label>
+      <label class="autofetch"><input type="checkbox" id="pubGist"> 共有リンク用に公開Gistで作成</label>
+      <button class="btn sm" id="shareBtn" style="width:100%;margin-top:8px;"><i class="fa-solid fa-link"></i> 共有リンクをコピー</button>
+      <div class="warn" id="pubWarn" style="display:none;"><i class="fa-solid fa-triangle-exclamation"></i> 公開Gistは<b>URLを知る人なら誰でも閲覧・検索可能</b>です。歌詞や未発表のアレンジを載せる場合はご注意ください。</div>
       <div class="sync-info" id="syncInfo">最終同期 —</div>
       <div class="live" id="live"><span class="dot"></span><span id="liveText">ローカル保存</span></div>
     </div>
@@ -521,12 +534,46 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     if(raw.meta&&raw.parts&&raw.sections){var sg=migrateSong({id:uid(),title:raw.meta.title||"",bpm:raw.meta.bpm||"",keyRoot:raw.meta.keyRoot||0,parts:raw.parts,sections:raw.sections});return {songs:[sg],currentSongId:sg.id};}
     return defaultState();
   }
-  function saveLocal(){try{localStorage.setItem(DATA_KEY,JSON.stringify(state));}catch(e){toast("保存容量の上限かも（画像が多い）",true);}}
+  var shareGistId=null,autoTimer=null;
+  function scheduleAutoSave(){
+    if(READONLY||!settings.autoSave||!settings.token||!settings.gistId)return;
+    clearTimeout(autoTimer);
+    var el=document.getElementById("syncInfo");if(el)el.textContent="変更あり — まもなく自動保存";
+    autoTimer=setTimeout(function(){autoSaveNow();},4000);
+  }
+  function autoSaveNow(){
+    if(READONLY||!settings.token||!settings.gistId)return;
+    var el=document.getElementById("syncInfo");if(el)el.textContent="自動保存中…";
+    fetch("https://api.github.com/gists/"+settings.gistId,{headers:ghHeaders(),cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){
+      var f=d.files&&d.files[GIST_FILE],remote=null;
+      if(f&&f.content){try{remote=JSON.parse(f.content);}catch(_){}}
+      if(remote&&remote.updatedAt&&settings.lastSyncedAt&&remote.updatedAt>settings.lastSyncedAt){
+        setLive(false,"要確認");if(el)el.textContent="他端末が新しい — 自動保存を停止";
+        toast("クラウド側が新しいため自動保存を止めました。先に「読込」してください",true);return;
+      }
+      return pushGistQuiet();
+    }).catch(function(){setLive(false,"同期エラー");if(el)el.textContent="自動保存に失敗";});
+  }
+  function pushGistQuiet(){
+    var body={files:{}};state.updatedAt=Date.now();state.updatedBy=(isMobile()?"スマホ":"PC");
+    body.files[GIST_FILE]={content:JSON.stringify(state,null,2)};
+    var h=ghHeaders();h["Content-Type"]="application/json";
+    return fetch("https://api.github.com/gists/"+settings.gistId,{method:"PATCH",headers:h,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(){
+      settings.lastSyncedAt=state.updatedAt;saveSettings();updateSyncInfo();setLive(true,"同期OK");
+    });
+  }
+  function saveLocal(){if(READONLY)return;try{localStorage.setItem(DATA_KEY,JSON.stringify(state));}catch(e){toast("保存容量の上限かも（画像が多い）",true);}scheduleAutoSave();}
   function loadLocal(){try{var r=localStorage.getItem(DATA_KEY);if(r)return JSON.parse(r);}catch(e){}try{var c=localStorage.getItem(OLD_CLOUD);if(c)return JSON.parse(c);}catch(e){}try{var v=localStorage.getItem(OLD_V3);if(v)return JSON.parse(v);}catch(e){}return null;}
   function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}}
   function loadSettings(){try{var r=localStorage.getItem(SET_KEY);if(r)return JSON.parse(r);}catch(e){}return {token:"",gistId:""};}
 
   var state=migrate(loadLocal()||defaultState());
+  var READONLY=false;
+  (function(){
+    var q=(location.hash||"").replace(/^#/,"")+"&"+(location.search||"").replace(/^\?/,"");
+    var m=q.match(/(?:^|&)gist=([A-Za-z0-9]+)/);
+    if(m){shareGistId=m[1];}
+  })();
   var settings=loadSettings();
   var view="editor",activeSectionId=null;
 
@@ -544,7 +591,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     var body={files:{}};state.updatedAt=Date.now();state.updatedBy=(isMobile()?"スマホ":"PC");
     body.files[GIST_FILE]={content:JSON.stringify(state,null,2)};
     var url,method;
-    if(settings.gistId){url="https://api.github.com/gists/"+settings.gistId;method="PATCH";}else{url="https://api.github.com/gists";method="POST";body.description="AcaProgress X";body.public=false;}
+    if(settings.gistId){url="https://api.github.com/gists/"+settings.gistId;method="PATCH";}else{url="https://api.github.com/gists";method="POST";body.description="AcaProgress X";body.public=!!settings.publicGist;}
     var h=ghHeaders();h["Content-Type"]="application/json";
     return fetch(url,{method:method,headers:h,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){
       if(!settings.gistId&&d.id){settings.gistId=d.id;document.getElementById("ghGist").value=d.id;}
@@ -553,6 +600,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     });
   }
   function gistSave(){
+    if(READONLY){toast("閲覧モードのため保存できません",true);return;}
     if(!settings.token){toast("Tokenが未設定です",true);return;}
     setLive(false,"保存中…");
     if(!settings.gistId){pushGist().catch(function(e){setLive(false,"同期エラー");toast("保存に失敗: "+e.message,true);});return;}
@@ -583,7 +631,28 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
   document.getElementById("fetchBtn").addEventListener("click",gistFetch);
   (function(){var b=document.getElementById("cloudBox");if(!(settings.token||settings.gistId))b.classList.add("collapsed");document.getElementById("cloudToggle").addEventListener("click",function(){b.classList.toggle("collapsed");});})();
   if(settings.token&&settings.gistId)setLive(true,"同期設定済み");
-  (function(){var af=document.getElementById("autoFetch");af.checked=!!settings.autoFetch;af.addEventListener("change",function(){settings.autoFetch=af.checked;saveSettings();});updateSyncInfo();})();
+  (function(){
+    var af=document.getElementById("autoFetch");af.checked=!!settings.autoFetch;af.addEventListener("change",function(){settings.autoFetch=af.checked;saveSettings();});
+    var as=document.getElementById("autoSave");as.checked=(settings.autoSave!==false);settings.autoSave=as.checked;as.addEventListener("change",function(){settings.autoSave=as.checked;saveSettings();if(as.checked)scheduleAutoSave();});
+    var pg=document.getElementById("pubGist"),pw=document.getElementById("pubWarn");
+    pg.checked=!!settings.publicGist;pw.style.display=pg.checked?"block":"none";
+    pg.addEventListener("change",function(){settings.publicGist=pg.checked;pw.style.display=pg.checked?"block":"none";saveSettings();if(pg.checked&&settings.gistId)toast("既存Gistの公開設定は変更できません。共有には新しい公開Gistの作成が必要です",true);});
+    document.getElementById("shareBtn").addEventListener("click",function(){
+      if(!settings.gistId){toast("先に一度「保存」してGistを作成してください",true);return;}
+      var base=location.origin+location.pathname;
+      var link=base+"#gist="+settings.gistId;
+      function done(){toast("共有リンクをコピーしました");}
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done,function(){prompt("このURLをコピーしてください",link);});
+      else prompt("このURLをコピーしてください",link);
+    });
+    updateSyncInfo();
+  })();
+  // share link (view-only) mode
+  if(shareGistId){
+    settings.gistId=shareGistId;document.getElementById("ghGist").value=shareGistId;
+    if(!settings.token){READONLY=true;document.body.classList.add("ro");}
+    else saveSettings();
+  }
 
   /* sidebar */
   function renderSidebar(){var list=document.getElementById("songlist");list.innerHTML="";state.songs.forEach(function(song){var st=songStats(song);var it=document.createElement("div");it.className="song-item"+(song.id===state.currentSongId?" active":"");var t=document.createElement("span");t.className="t";t.textContent=song.title||"無題";var p=document.createElement("span");p.className="p";p.textContent=st.donePct+"%";var x=document.createElement("button");x.className="x";x.innerHTML='<i class="fa-solid fa-xmark"></i>';x.addEventListener("click",function(e){e.stopPropagation();if(!confirm("この曲を削除しますか？"))return;state.songs=state.songs.filter(function(s){return s.id!==song.id;});if(!state.songs.length)state.songs.push(makeSong("",true));if(!state.songs.some(function(s){return s.id===state.currentSongId;}))state.currentSongId=state.songs[0].id;saveLocal();renderAll();});it.appendChild(t);it.appendChild(p);it.appendChild(x);it.addEventListener("click",function(){state.currentSongId=song.id;saveLocal();renderAll();openDrawer(false);});list.appendChild(it);});}
@@ -665,6 +734,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     var main=document.getElementById("main");main.innerHTML="";
     // topbar with segmented view toggle
     var top=document.createElement("div");top.className="topbar";
+    if(READONLY){var rb=document.createElement("div");rb.className="ro-banner";rb.style.display="flex";rb.innerHTML='<i class="fa-solid fa-eye"></i> 閲覧モード（読み取り専用）— 編集・保存はできません。自分の端末で編集するにはトークンを設定してください。';main.appendChild(rb);}
     var hb=document.createElement("button");hb.className="hamb";hb.innerHTML='<i class="fa-solid fa-bars"></i>';hb.title="メニュー";hb.addEventListener("click",function(){openDrawer(true);});top.appendChild(hb);
     var seg=document.createElement("div");seg.className="seg";
     var pill=document.createElement("div");pill.className="pill";
@@ -718,6 +788,7 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
     kb(document.getElementById("trUp"),1);kb(document.getElementById("trDown"),-1);
     document.getElementById("tapBtn").addEventListener("click",function(){var b=this,now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);b.classList.add("flash");setTimeout(function(){b.classList.remove("flash");},90);if(taps.length>=2){var r=taps.slice(-8),iv=[];for(var i=1;i<r.length;i++)iv.push(r[i]-r[i-1]);var avg=iv.reduce(function(a,c){return a+c;},0)/iv.length,bpm=Math.round(60000/avg);if(bpm>=20&&bpm<=400){song.bpm=String(bpm);bp.value=bpm;saveLocal();}}});
     var ms=main.querySelectorAll(".memo,.ph-memo");for(var i=0;i<ms.length;i++)autosize(ms[i]);
+    if(READONLY)main.querySelectorAll("input,textarea").forEach(function(el){el.readOnly=true;});
   }
 
   function refreshProg(){var s=songStats(cs());[["bDone","pDone","donePct"],["bAu","pAu","auPct"],["bSc","pSc","scPct"]].forEach(function(a){var bar=document.getElementById(a[0]);if(bar){bar.style.width=s[a[2]]+"%";document.getElementById(a[1]).textContent=s[a[2]]+"%";}});}
@@ -988,11 +1059,12 @@ body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
 
   function openDrawer(on){document.getElementById("sidebar").classList.toggle("open",!!on);document.getElementById("drawerMask").classList.toggle("show",!!on);}
   document.getElementById("drawerMask").addEventListener("click",function(){openDrawer(false);});
-  function isMobile(){return window.matchMedia("(max-width:900px)").matches;}
+  function isMobile(){try{return !!(window.matchMedia&&window.matchMedia("(max-width:900px)").matches);}catch(e){return window.innerWidth<=900;}}
 
   function renderAll(){renderSidebar();renderMain();}
   renderAll();saveLocal();
-  if(settings.autoFetch&&settings.token&&settings.gistId)gistFetch(true);
+  if(shareGistId)gistFetch(false);
+  else if(settings.autoFetch&&settings.token&&settings.gistId)gistFetch(true);
 })();
 </script>
 </body>
