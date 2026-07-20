@@ -29,7 +29,7 @@
 }
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;min-height:100%;}
-body{background:
+body{overflow-x:hidden;background:
   radial-gradient(820px 460px at 6% -8%, rgba(52,211,153,.18) 0%, transparent 60%),
   radial-gradient(760px 430px at 100% 0%, rgba(34,211,238,.16) 0%, transparent 58%),
   var(--bg);
@@ -39,41 +39,6 @@ body{background:
 button{font-family:inherit;}
 
 .app{display:grid;grid-template-columns:286px 1fr;min-height:100vh;}
-/* ===== touch drag ===== */
-.drag-handle{touch-action:none;-webkit-user-select:none;user-select:none;}
-.drag-item.dragging{box-shadow:0 14px 34px rgba(31,45,61,.22);opacity:.95;transform:scale(1.01);}
-.drop-ph{border:2px dashed var(--mint);background:var(--mint-soft);border-radius:11px;margin:0 0 8px;}
-body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
-/* ===== mobile ===== */
-.hamb{display:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:16px;cursor:pointer;box-shadow:var(--shadow-sm);}
-.hamb:active{transform:scale(.94);}
-.mask{display:none;position:fixed;inset:0;background:rgba(20,40,52,.42);z-index:290;}
-.mask.show{display:block;}
-@media (max-width:900px){
-  .hamb{display:grid;place-items:center;}
-  .app{grid-template-columns:1fr;}
-  .sidebar{position:fixed;left:0;top:0;bottom:0;width:86vw;max-width:330px;height:100dvh;z-index:300;transform:translateX(-101%);transition:transform .3s var(--ease);border-right:1px solid var(--border);box-shadow:8px 0 30px rgba(31,45,61,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom));}
-  .sidebar.open{transform:none;}
-  .main{padding:14px 13px calc(80px + env(safe-area-inset-bottom));}
-  .hud{gap:14px;padding:13px;}
-  .hud .title-in{font-size:20px;}
-  .sec-body{padding:4px 10px 14px;}
-  .prog .bar{width:88px;}
-  .seg button{padding:9px 14px;}
-  .stool{width:38px;height:38px;font-size:13px;}
-  .kind-toggle{padding:7px 10px;}
-  .iz-btn{padding:7px 12px;font-size:11.5px;}
-  .insert-zone{height:26px;opacity:1;}
-  .ph-grip,.grip{padding:6px 7px;font-size:14px;}
-  .gsw{padding:9px 2px;}
-  .tap{width:54px;height:42px;}
-  .kb{width:46px;height:46px;}
-  input,textarea,select{font-size:16px !important;}
-  .phrase .chord,.ocr-row .oc{font-size:15px !important;}
-  .ph-memo{font-size:14px !important;}
-  .editor{padding:13px;max-height:94vh;}
-  .ov1-mx th,.ov1-mx td{padding:8px 7px;}
-}
 @media (max-width:900px){.app{grid-template-columns:1fr;}}
 
 .sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:#ffffff;border-right:1px solid var(--border);box-shadow:2px 0 18px rgba(31,45,61,.04);padding:16px;display:flex;flex-direction:column;gap:12px;}
@@ -244,6 +209,11 @@ input.in:focus,textarea.in:focus{outline:none;border-color:var(--mint);box-shado
 .phrase .chord{flex:1;background:transparent;border:none;color:var(--mint-ink);font-family:"JetBrains Mono";font-weight:700;font-size:13px;padding:1px 0;}
 .phrase .chord:focus{outline:none;}
 .phrase .chord::placeholder{color:#b6c3cd;}
+.phrase .ph-expl{border:none;background:none;color:var(--faint);cursor:pointer;font-size:10px;align-self:flex-start;padding-top:3px;transition:color .15s;}
+.phrase .ph-expl:hover{color:var(--cyan-ink);}
+.phrase .ph-split{border:none;background:none;color:var(--faint);cursor:pointer;font-size:10px;align-self:flex-start;padding-top:3px;transition:color .15s;}
+.phrase .ph-split:hover{color:var(--amber-ink);}
+.phrase.inst .ph-split{align-self:center;padding-top:0;}
 .phrase .ph-x{border:none;background:none;color:var(--faint);cursor:pointer;font-size:10px;}
 .phrase .ph-x:hover{color:var(--danger);}
 .ph-add{border:1.5px dashed var(--border-2);background:transparent;color:var(--muted);cursor:pointer;border-radius:9px;padding:7px 11px;font-weight:600;font-size:12px;align-self:flex-start;margin-top:9px;transition:.2s;}
@@ -360,10 +330,59 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
 .ocr-brk .bi{color:var(--amber-ink);font-size:10px;font-weight:800;letter-spacing:.06em;}
 .ocr-brk input{flex:1;background:transparent;border:none;color:var(--amber-ink);font-weight:700;font-size:13px;padding:3px 4px;}
 .ocr-brk input:focus{outline:none;}
+.ocr-iz{display:flex;align-items:center;justify-content:center;height:15px;position:relative;opacity:.3;transition:opacity .18s,height .18s;}
+.ocr-iz:hover{opacity:1;height:32px;}
+.ocr-iz::before{content:"";position:absolute;left:6px;right:6px;height:2px;background:repeating-linear-gradient(90deg,var(--border-2) 0 6px,transparent 6px 12px);}
+.ocr-iz-g{position:relative;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;background:#fff;padding:0 6px;}
+.ocr-iz button{border:1px solid var(--border-2);background:#fff;color:var(--muted);cursor:pointer;border-radius:7px;padding:3px 9px;font-weight:700;font-size:10.5px;display:inline-flex;gap:4px;align-items:center;box-shadow:var(--shadow-sm);transition:border-color .18s,color .18s,background .18s,transform .12s var(--spring);}
+.ocr-iz button:hover{border-color:var(--mint);color:var(--mint-ink);background:var(--mint-soft);}
+.ocr-iz button.inst:hover{border-color:var(--amber);color:var(--amber-ink);background:var(--amber-soft);}
+.ocr-iz button:active{transform:scale(.94);}
+.ocr-brk.inst{background:var(--amber-soft);border-color:rgba(245,158,11,.45);}
+.ocr-brk.inst .bi,.ocr-brk.inst input{color:var(--amber-ink);}
 .ocr-addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
 .ocr-addrow button{border:1.5px dashed var(--border-2);background:transparent;color:var(--muted);cursor:pointer;border-radius:8px;padding:6px 11px;font-weight:600;font-size:11.5px;}
 .ocr-addrow button:hover{border-color:var(--mint);color:var(--mint-ink);}
 
+
+/* ===== touch drag ===== */
+.drag-handle{touch-action:none;-webkit-user-select:none;user-select:none;}
+.drag-item.dragging{box-shadow:0 14px 34px rgba(31,45,61,.22);opacity:.95;transform:scale(1.01);}
+.drop-ph{border:2px dashed var(--mint);background:var(--mint-soft);border-radius:11px;margin:0 0 8px;}
+body.dragging-now{-webkit-user-select:none;user-select:none;cursor:grabbing;}
+/* ===== mobile ===== */
+.hamb{display:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--ink);font-size:16px;cursor:pointer;box-shadow:var(--shadow-sm);}
+.hamb:active{transform:scale(.94);}
+.mask{display:none;position:fixed;inset:0;background:rgba(20,40,52,.42);z-index:290;}
+.mask.show{display:block;}
+@media (max-width:900px){
+  .hamb{display:grid;place-items:center;}
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:86vw;max-width:330px;height:100dvh;z-index:300;transform:translateX(-101%);transition:transform .3s var(--ease);border-right:1px solid var(--border);box-shadow:8px 0 30px rgba(31,45,61,.18);padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+  .sidebar.open{transform:none;}
+  .main{padding:14px 13px calc(80px + env(safe-area-inset-bottom));}
+  .hud{gap:14px;padding:13px;}
+  .hud .title-in{font-size:20px;}
+  .sec-body{padding:4px 10px 14px;}
+  .prog .bar{width:88px;}
+  .seg button{padding:9px 14px;}
+  .stool{width:38px;height:38px;font-size:13px;}
+  .kind-toggle{padding:7px 10px;}
+  .iz-btn{padding:7px 12px;font-size:11.5px;}
+  .insert-zone{height:26px;opacity:1;}
+  .ph-grip,.grip{padding:6px 7px;font-size:14px;}
+  .phrase .ph-split,.phrase .ph-x,.phrase .ph-expl{font-size:14px;padding:6px 4px;}
+  .ocr-iz{height:auto;min-height:30px;opacity:1;padding:3px 0;}
+  .ocr-iz button{padding:6px 10px;font-size:11.5px;}
+  .gsw{padding:9px 2px;}
+  .tap{width:54px;height:42px;}
+  .kb{width:46px;height:46px;}
+  input,textarea,select{font-size:16px !important;}
+  .phrase .chord,.ocr-row .oc{font-size:15px !important;}
+  .ph-memo{font-size:14px !important;}
+  .editor{padding:13px;max-height:94vh;}
+  .ov1-mx th,.ov1-mx td{padding:8px 7px;}
+}
 </style>
 </head>
 <body>
@@ -442,7 +461,7 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
     <input id="ocrSongTitle" class="ocr-title-in" placeholder="曲名（新規作成時）" style="display:none;">
     <div class="ocr-hintbar"><i class="fa-solid fa-arrows-up-down" style="color:var(--mint-2)"></i> 行を<b>ドラッグ</b>で並べ替え（区切りの位置も自由）。コードはブランク（必要なら手入力）、歌詞を確認し不要行は × で削除。</div>
     <div class="ocr-rows" id="ocrRows"></div>
-    <div class="ocr-addrow"><button id="ocrAddPhrase"><i class="fa-solid fa-plus"></i> 行を追加</button><button id="ocrAddBreak"><i class="fa-solid fa-scissors"></i> セクション区切りを追加</button><button id="ocrBack"><i class="fa-solid fa-arrow-left"></i> 画像に戻る</button></div>
+    <div class="ocr-addrow"><button id="ocrBack"><i class="fa-solid fa-arrow-left"></i> 画像に戻る</button></div>
     <div class="ed-foot" style="margin-top:10px;"><button class="btn" id="ocrCancel2">やめる</button><button class="btn primary" id="ocrCommit"><i class="fa-solid fa-file-import"></i> 取り込む</button></div>
   </div>
   <div class="ocr-progress" id="ocrProgress" style="display:none;"></div>
@@ -455,6 +474,11 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
 <script>
 (function(){
   "use strict";
+  window.addEventListener("error",function(ev){
+    var b=document.getElementById("errBanner");
+    if(!b){b=document.createElement("div");b.id="errBanner";b.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:999;background:#fff;border:1px solid #ef4444;color:#7f1d1d;padding:10px 12px;border-radius:10px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);";document.body&&document.body.appendChild(b);}
+    if(b)b.textContent="表示エラー: "+(ev.message||"不明")+"（リロードしても直らない場合はこの文言をお知らせください）";
+  });
   var DATA_KEY="acaprogress_x_v1",SET_KEY="acaprogress_cloud_settings",OLD_CLOUD="acaprogress_cloud_v1",OLD_V3="acaprogress_v3";
   var GIST_FILE="acaprogress_data.json";
 
@@ -708,6 +732,31 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
     act.appendChild(bL);act.appendChild(bI);z.appendChild(act);return z;
   }
 
+  function explodePhrase(song,sec,ph){
+    var src=(ph.lyric||"").trim();
+    var parts;
+    if(src.indexOf("\n")>=0)parts=src.split(/\n+/);
+    else parts=src.replace(/([、。！？!?])/g,"$1\u0001").split(/\u0001|[\u3000\s]+|[\uFF0F\/\uFF5C|]+/);
+    parts=parts.map(function(s){return s.trim();}).filter(Boolean);
+    if(parts.length<2){toast("分解できる区切りがありません（スペースや読点で区切ってください）",true);return;}
+    var i=sec.phrases.findIndex(function(p){return p.id===ph.id;});
+    if(i<0)return;
+    var made=parts.map(function(t,k){return {id:uid(),lyric:t,chord:k===0?(ph.chord||""):"",memo:k===0?(ph.memo||""):""};});
+    sec.phrases.splice.apply(sec.phrases,[i,1].concat(made));
+    saveLocal();renderMain();toast(parts.length+"行に分解しました");
+  }
+  function splitSection(song,sec,phId){
+    var i=sec.phrases.findIndex(function(p){return p.id===phId;});
+    if(i<0)return;
+    if(i===0){toast("先頭の行より上には分けられません",true);return;}
+    var moved=sec.phrases.splice(i);
+    var cells={};song.parts.forEach(function(p){cells[p.id]=newCell();});
+    var ns={id:uid(),name:(sec.name||"")+" 2",kind:sec.kind||"lyric",memo:"",phrases:moved,cells:cells,images:[],open:true};
+    var at=song.sections.findIndex(function(s){return s.id===sec.id;});
+    song.sections.splice(at+1,0,ns);
+    if(!sec.phrases.length)sec.phrases.push(newPhrase());
+    saveLocal();renderMain();toast("セクションを分けました");
+  }
   function renderSection(song,sec,idx){
     var card=document.createElement("div");card.className="sec "+(sec.kind==="inst"?"k-inst":"k-lyric")+(sec.open?" open":"");card.setAttribute("data-id",sec.id);
     card.addEventListener("focusin",function(){activeSectionId=sec.id;});
@@ -737,20 +786,24 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
     sortable(phs,rebuildPhrases,"phrase");
     sec.phrases.forEach(function(ph){
       var phg=document.createElement("span");phg.className="ph-grip";phg.title="ドラッグで移動（別セクションへも可）";phg.innerHTML='<i class="fa-solid fa-grip-vertical"></i>';
+      var phex=document.createElement("button");phex.className="ph-expl";phex.title="この行を複数フレーズに分解する";phex.innerHTML='<i class="fa-solid fa-list-ul"></i>';
+      phex.addEventListener("click",function(){explodePhrase(song,sec,ph);});
+      var phsp=document.createElement("button");phsp.className="ph-split";phsp.title="ここから下を新しいセクションに分ける";phsp.innerHTML='<i class="fa-solid fa-scissors"></i>';
+      phsp.addEventListener("click",function(){splitSection(song,sec,ph.id);});
       var phx=document.createElement("button");phx.className="ph-x";phx.innerHTML='<i class="fa-solid fa-xmark"></i>';phx.addEventListener("click",function(){sec.phrases=sec.phrases.filter(function(q){return q.id!==ph.id;});if(!sec.phrases.length)sec.phrases.push(newPhrase());saveLocal();renderMain();});
       var pmemo=document.createElement("textarea");pmemo.className="ph-memo";pmemo.value=ph.memo||"";pmemo.placeholder="演出メモ";pmemo.rows=1;pmemo.addEventListener("input",function(){ph.memo=pmemo.value;autosize(pmemo);saveLocal();});
       if(isInst){
         var irow=document.createElement("div");irow.className="phrase inst";irow.setAttribute("data-id",ph.id);
         var ibody=document.createElement("div");ibody.className="ph-body";
         var icd=document.createElement("input");icd.className="chord";icd.value=ph.chord;icd.placeholder="コード進行 / 構成（例: C  G  Am7  F）";icd.addEventListener("input",function(){ph.chord=icd.value;saveLocal();});
-        ibody.appendChild(icd);irow.appendChild(phg);irow.appendChild(ibody);irow.appendChild(pmemo);irow.appendChild(phx);phs.appendChild(irow);makeDraggable(irow,phg,"phrase");
+        ibody.appendChild(icd);irow.appendChild(phg);irow.appendChild(ibody);irow.appendChild(pmemo);irow.appendChild(phsp);irow.appendChild(phx);phs.appendChild(irow);makeDraggable(irow,phg,"phrase");
       }else{
         var row=document.createElement("div");row.className="phrase";row.setAttribute("data-id",ph.id);
         var pbody=document.createElement("div");pbody.className="ph-body";
         var ly=document.createElement("input");ly.className="lyric";ly.value=ph.lyric;ly.placeholder="歌詞フレーズ…";ly.addEventListener("input",function(){ph.lyric=ly.value;saveLocal();});
         var cl=document.createElement("div");cl.className="chordline";var ic=document.createElement("span");ic.className="cl-ic";ic.textContent="♪";var cd=document.createElement("input");cd.className="chord";cd.value=ph.chord;cd.placeholder="C  G  Am7  F";cd.addEventListener("input",function(){ph.chord=cd.value;saveLocal();});cl.appendChild(ic);cl.appendChild(cd);
         pbody.appendChild(ly);pbody.appendChild(cl);
-        row.appendChild(phg);row.appendChild(pbody);row.appendChild(pmemo);row.appendChild(phx);phs.appendChild(row);makeDraggable(row,phg,"phrase");
+        row.appendChild(phg);row.appendChild(pbody);row.appendChild(pmemo);row.appendChild(phex);row.appendChild(phsp);row.appendChild(phx);phs.appendChild(row);makeDraggable(row,phg,"phrase");
       }
     });
     left.appendChild(phs);
@@ -864,8 +917,16 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
   function renderOCRRows(){
     var box=document.getElementById("ocrRows");box.innerHTML="";
     sortable(box,function(){var ids=Array.prototype.slice.call(box.children).map(function(c){return c.getAttribute("data-id");});OCR.items.sort(function(a,b){return ids.indexOf(a.id)-ids.indexOf(b.id);});},"ocr");
-    OCR.items.forEach(function(it){
-      if(it.brk){
+    OCR.items.forEach(function(it,ix){
+      box.appendChild(ocrInsertZone(ix));
+      if(it.ins){
+        var ir=document.createElement("div");ir.className="ocr-brk inst";ir.setAttribute("data-id",it.id);
+        var ig=document.createElement("span");ig.className="grip";ig.innerHTML='<i class="fa-solid fa-grip-vertical"></i>';
+        var ib=document.createElement("span");ib.className="bi";ib.innerHTML='<i class="fa-solid fa-music"></i> 歌詞なし';
+        var iname=document.createElement("input");iname.value=it.name||"";iname.placeholder="前奏 / 間奏 / 後奏";iname.addEventListener("input",function(){it.name=iname.value;});
+        var ix=document.createElement("button");ix.className="ox";ix.innerHTML='<i class="fa-solid fa-xmark"></i>';ix.addEventListener("click",function(){OCR.items=OCR.items.filter(function(q){return q.id!==it.id;});renderOCRRows();});
+        ir.appendChild(ig);ir.appendChild(ib);ir.appendChild(iname);ir.appendChild(ix);box.appendChild(ir);makeDraggable(ir,ig,"ocr");
+      }else if(it.brk){
         var br=document.createElement("div");br.className="ocr-brk";br.setAttribute("data-id",it.id);
         var g=document.createElement("span");g.className="grip";g.innerHTML='<i class="fa-solid fa-grip-vertical"></i>';
         var bi=document.createElement("span");bi.className="bi";bi.textContent="SECTION";
@@ -881,12 +942,35 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
         row.appendChild(g2);row.appendChild(oc);row.appendChild(ol);row.appendChild(x2);box.appendChild(row);makeDraggable(row,g2,"ocr");
       }
     });
+    box.appendChild(ocrInsertZone(OCR.items.length));
+  }
+  function ocrInsertZone(at){
+    var z=document.createElement("div");z.className="ocr-iz";
+    var g=document.createElement("div");g.className="ocr-iz-g";
+    function mk(cls,html,fn){var b=document.createElement("button");if(cls)b.className=cls;b.innerHTML=html;b.addEventListener("click",fn);g.appendChild(b);return b;}
+    mk("","<i class=\"fa-solid fa-plus\"></i> 行",function(){OCR.items.splice(at,0,{id:uid(),phrase:true,chord:"",lyric:""});renderOCRRows();});
+    mk("","<i class=\"fa-solid fa-scissors\"></i> 区切り",function(){
+      var prev=OCR.items[at-1],next=OCR.items[at];
+      if((prev&&(prev.brk||prev.ins))||(next&&(next.brk||next.ins))){toast("すでに区切りがあります",true);return;}
+      OCR.items.splice(at,0,{id:uid(),brk:true,name:""});renderOCRRows();
+    });
+    ["前奏","間奏","後奏"].forEach(function(nm){
+      mk("inst","<i class=\"fa-solid fa-music\"></i> "+nm,function(){OCR.items.splice(at,0,{id:uid(),ins:true,name:nm});renderOCRRows();});
+    });
+    z.appendChild(g);return z;
   }
   function commitOCR(){
     if(OCR.mode==="section"){var song=cs();var sec=song.sections.find(function(s){return s.id===OCR.sectionId;})||song.sections[0];if(!sec){closeOCR();return;}if(sec.phrases.length===1&&!sec.phrases[0].lyric&&!sec.phrases[0].chord)sec.phrases=[];OCR.items.forEach(function(it){if(it.phrase)sec.phrases.push({id:uid(),lyric:it.lyric||"",chord:it.chord||""});});if(!sec.phrases.length)sec.phrases.push(newPhrase());saveLocal();view="editor";renderAll();closeOCR();toast("歌詞を取り込みました");return;}
     var title=document.getElementById("ocrSongTitle").value.trim();var song=makeSong(title,false);var parts=song.parts;song.sections=[];
     function blankSec(name){var c={};parts.forEach(function(p){c[p.id]=newCell();});return {id:uid(),name:name||"",kind:"lyric",memo:"",phrases:[],cells:c,images:[],open:true};}
-    var cur=blankSec("");OCR.items.forEach(function(it){if(it.brk){if(cur.phrases.length)song.sections.push(cur);cur=blankSec(it.name||"");}else if(it.phrase){cur.phrases.push({id:uid(),lyric:it.lyric||"",chord:it.chord||""});}});if(cur.phrases.length)song.sections.push(cur);if(!song.sections.length)song.sections.push(makeSection("Aメロ",parts));song.sections.forEach(function(s,i){if(!s.name)s.name="セクション"+(i+1);if(!s.phrases.length)s.phrases.push(newPhrase());});
+    var cur=blankSec("");OCR.items.forEach(function(it){
+      if(it.ins){
+        if(cur.phrases.length)song.sections.push(cur);
+        var isec=blankSec(it.name||"間奏");isec.kind="inst";isec.phrases.push(newPhrase());song.sections.push(isec);
+        cur=blankSec("");
+      }else if(it.brk){if(cur.phrases.length)song.sections.push(cur);cur=blankSec(it.name||"");}
+      else if(it.phrase){cur.phrases.push({id:uid(),lyric:it.lyric||"",chord:it.chord||""});}
+    });if(cur.phrases.length)song.sections.push(cur);if(!song.sections.length)song.sections.push(makeSection("Aメロ",parts));song.sections.forEach(function(s,i){if(!s.name)s.name="セクション"+(i+1);if(!s.phrases.length)s.phrases.push(newPhrase());});
     state.songs.push(song);state.currentSongId=song.id;view="editor";saveLocal();renderAll();closeOCR();toast("歌詞から新規楽曲を作成しました");
   }
   document.getElementById("ocrSong").addEventListener("click",function(){openDrawer(false);openOCR({mode:"new"});});
@@ -895,8 +979,6 @@ kbd{font-family:"JetBrains Mono";background:var(--surface-3);border:1px solid va
   document.getElementById("ocrCancel2").addEventListener("click",closeOCR);
   document.getElementById("ocrBack").addEventListener("click",function(){ocrStage(1);});
   document.getElementById("ocrCommit").addEventListener("click",commitOCR);
-  document.getElementById("ocrAddPhrase").addEventListener("click",function(){OCR.items.push({id:uid(),phrase:true,chord:"",lyric:""});renderOCRRows();});
-  document.getElementById("ocrAddBreak").addEventListener("click",function(){OCR.items.push({id:uid(),brk:true,name:""});renderOCRRows();});
   document.getElementById("ocrPick").addEventListener("click",function(){document.getElementById("ocrFileInput").click();});
   document.getElementById("ocrFileInput").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(ev){ocrLoadImg(ev.target.result);};rd.readAsDataURL(f);e.target.value="";});
   OCRM.addEventListener("click",function(e){if(e.target===OCRM)closeOCR();});
